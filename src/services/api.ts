@@ -1,0 +1,95 @@
+import type {
+  Difficulty,
+  GameMode,
+  LeaderboardEntry,
+  LeaderboardPeriod,
+  MissionResult,
+  VehicleId,
+} from '../types/game';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+
+export interface SubmitScorePayload {
+  username: string;
+  missionId: string;
+  mode: GameMode;
+  difficulty: Difficulty;
+  vehicleId: VehicleId;
+  score: number;
+  timeSec: number;
+  targetHits: number;
+  nearMisses: number;
+  driftScore: number;
+  remainingHpPct: number;
+  civilianHits: number;
+  endlessWave: number;
+  seed: number;
+  won: boolean;
+  checkpointReached: number;
+  submissionKey: string;
+}
+
+export async function fetchLeaderboard(params: {
+  period: LeaderboardPeriod;
+  missionId?: string;
+  mode?: GameMode;
+  difficulty?: Difficulty;
+}): Promise<{ entries: LeaderboardEntry[]; source: 'online' | 'offline' }> {
+  const qs = new URLSearchParams({ period: params.period });
+  if (params.missionId) qs.set('missionId', params.missionId);
+  if (params.mode) qs.set('mode', params.mode);
+  if (params.difficulty) qs.set('difficulty', params.difficulty);
+
+  try {
+    const res = await fetch(`${API_BASE}/leaderboard?${qs.toString()}`, {
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!res.ok) throw new Error('Leaderboard fetch failed');
+    const data = await res.json();
+    return { entries: (data.entries ?? []) as LeaderboardEntry[], source: 'online' };
+  } catch {
+    return { entries: [], source: 'offline' };
+  }
+}
+
+export async function submitScore(
+  username: string,
+  result: MissionResult
+): Promise<{ ok: boolean; verified?: boolean; rank?: number; message?: string }> {
+  const submissionKey = `${username}_${result.missionId}_${result.seed}_${result.score}_${Math.round(result.timeSec * 10)}`;
+  const payload: SubmitScorePayload = {
+    username,
+    missionId: result.missionId,
+    mode: result.mode,
+    difficulty: result.difficulty,
+    vehicleId: result.vehicleId,
+    score: result.score,
+    timeSec: result.timeSec,
+    targetHits: result.targetHits,
+    nearMisses: result.nearMisses,
+    driftScore: result.driftScore,
+    remainingHpPct: result.remainingHpPct,
+    civilianHits: result.civilianHits,
+    endlessWave: result.endlessWave,
+    seed: result.seed,
+    won: result.won,
+    checkpointReached: result.checkpointReached,
+    submissionKey,
+  };
+
+  try {
+    const res = await fetch(`${API_BASE}/leaderboard/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, message: data.error || 'Score rejected by server validation' };
+    }
+    return { ok: true, verified: data.verified, rank: data.rank, message: data.message };
+  } catch {
+    return { ok: false, message: 'Server offline — saved to local records!' };
+  }
+}

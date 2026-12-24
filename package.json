@@ -2,20 +2,33 @@
   "name": "apa-ashce",
   "private": true,
   "version": "0.1.0",
-  "description": "APA ASHCE! (আপা আসছে!) - A humorous Bangladesh-themed 2D browser arcade game.",
+  "description": "APA ASHCE? — The Great Escape. A satirical, fast-paced 3D Bangladeshi browser arcade car-chase game.",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "server:dev": "npm --prefix server run dev",
+    "server:build": "npm --prefix server run build",
+    "server:start": "npm --prefix server run start"
   },
   "dependencies": {
-    "phaser": "^3.88.2",
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "howler": "^2.2.4",
+    "lucide-react": "^1.96.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.188.0",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@types/howler": "^2.2.13",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^7.1.2",
     "vite": "^6.2.0"
   }
 }

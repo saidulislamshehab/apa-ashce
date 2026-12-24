@@ -1,126 +1,136 @@
-# APA ASHCE! | আপা আসছে!
+# APA ASHCE? — The Great Escape (আপা আসছে?)
 
-A humorous, lightweight, Bangladesh-themed 2D browser arcade game built purely for entertainment.
+A satirical, fast-paced, humorous 3D browser-based arcade car-chase game set in a stylized fictional version of Bangladesh. Built with **React**, **TypeScript**, **Vite**, **Three.js**, **Rapier3D**, **Zustand**, **Howler.js**, **Node.js/Express**, and **MongoDB**.
 
-The story follows a fictional cartoon character named **Apa** trying to cross an imaginary border checkpoint while players complete five simple, funny, nonviolent arcade missions. Designed to run directly from a URL on low-end mobile phones, tablets, and desktop browsers with no installation or registration.
+> **Disclaimer:** Purely fictional satire created strictly for entertainment. No real persons or physical injuries are depicted.
 
-## Complete Game Flow
+---
 
-```text
-Main Menu
-  → Opening Cinematic (IntroScene, skippable)
-    → মিশন ১: আপা আসছে! (Binocular Observation)
-      → মিশন ২: সীমান্তে দৌড় (Side-Scrolling Runner)
-        → মিশন ৩: কাগজ দেখান! (Colour + Symbol Card Match)
-          → মিশন ৪: গেটের গণ্ডগোল (Colour/Symbol Arcade Buttons)
-            → মিশন ৫: কামব্যাক ঠেকাও! (Rapid Tap Meter)
-              → Ending Cinematic (EndingScene)
-                → Victory Screen (Score, Best Score, Share, Replay)
-```
+## Features
 
-## Technology Stack
+- **Real-time 3D arcade driving** with elevated third-person chase camera, dynamic FOV, drift slip angles, speed-breaker hops, mud grip loss on heavy vehicles, nitro bursts, and impact shake.
+- **Rapier3D physics** (`@dimforge/rapier3d-compat`) powering deterministic collision extents and crisp vehicle separation.
+- **Adaptive Getaway AI** that dodges traffic, makes sudden lane cuts, deploys decoy SUVs (*"ভুল গাড়ি ধরছেন ভাই!"*), triggers tactical nitro bursts, emergency brakes, and U-turn sequences.
+- **10 Campaign Missions + Secret Mission + Endless Mode + Daily Challenge (shared seed)**:
+  1. December-er Gujob (Airport highway & morning fog)
+  2. Dhakar Jam (Crowded urban streets)
+  3. Flyover Fand (Branching ramps & barriers)
+  4. Mirpurer Mohajam (Narrow gaps, railway crossing, limited nitro)
+  5. Gram Banglar Shortcut (Muddy rural roads, goats, bicycles, rain)
+  6. Kuashar Raat (Dense night fog, headlights & horn cues)
+  7. Ferry Ghat Escape (Ferry terminal & countdown)
+  8. Convoy Confusion (Multiple decoys & fuel management)
+  9. Operation U-Turn (Dynamic reversals & drifting)
+  10. The Final Escape (Armored SUV, all hazards; unlocks **Nightmare Mode**)
+  - Secret: **December Mystery**
+- **8 Unlockable Vehicles**: Old Sedan, Modified Microbus, Mini Pickup, Fictional Patrol Car, Sports Interceptor, Decorated Local Truck, secret **CNG Legend**, and secret **Turbo Rickshaw**.
+- **Authentic Bangladeshi Environments**: Colorful local buses, CNG auto-rickshaws, rickshaws, art-painted trucks, tea stalls, fuchka carts, vegetable markets, Bengali signboards, potholes, speed breakers, railway crossings, paddy fields, and December fog. Authentic left-side driving layout.
+- **8+ Humorous Environmental Events** with guaranteed passable gaps.
+- **9 Easter Eggs & Achievements** (secret entries remain hidden until discovered).
+- **6 Power-Ups**: Nitro Boost, Emergency Repair, Temporary Shield, Super Traction, Route Scanner, Decoy Detector.
+- **Ghost Replay** of personal best runs.
+- **Bilingual UI (English / বাংলা)** with independent Music, SFX, and Voice volume controls, plus Low/Medium/High graphics presets.
+- **Howler.js Audio + Web Audio Fallback** with a configurable manifest (`src/data/audioManifest.ts`) so authorized original voice clips can be dropped in effortlessly without copyrighted files.
+- **Global Leaderboard Backend (Node/Express/MongoDB)** with server-side score validation, rate limiting, suspicious score detection, username moderation, duplicate submission protection, and automatic in-memory fallback when MongoDB isn't connected.
 
-- **React 18** — Thin UI overlay shell (menu, HUD, modals, pause, victory)
-- **Vite 6** — Fast dev server & optimized production build with split `phaser` and `react` chunks
-- **Phaser 3** — 2D HTML5 game engine (WebGL with automatic Canvas fallback)
-- **JavaScript (ES Modules)** & **CSS**
-- **Web Audio API** — Zero-download synthesized retro cartoon SFX
-- **SVG** — Crisp, lightweight original 2D cartoon characters & props
-- **LocalStorage** — Client-side persistence for high scores, mission progress, and mute state
+---
 
-## Local Development
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18, TypeScript, Vite 6, Zustand |
+| 3D Rendering | Three.js (procedural stylized geometry, CanvasTexture signboards, instanced particles, rain) |
+| Physics | Rapier3D (`@dimforge/rapier3d-compat`) |
+| Audio | Howler.js + Web Audio API synthesized fallback |
+| Backend | Node.js, Express, TypeScript, Zod, Helmet, `express-rate-limit` |
+| Database | MongoDB via Mongoose (with graceful in-memory fallback) |
+
+---
+
+## Installation & Local Development
 
 ### Prerequisites
-
-- Node.js 18+ (tested with v22.16.0)
+- Node.js 18+
 - npm 9+
+- Optional: MongoDB 6+ (if omitted, the API automatically runs in in-memory mode)
 
-### Setup & Run
-
+### 1. Install Frontend Dependencies & Run
 ```bash
 npm install
 npm run dev
 ```
+Open `http://localhost:5173`.
 
-Open the local URL printed by Vite (default: `http://localhost:5173`).
-
-### Optional Scene Testing Query Params
-
-You can jump directly to any scene during QA using `?scene=`:
-
-- `?scene=MENU`
-- `?scene=INTRO`
-- `?scene=MISSION_1`
-- `?scene=MISSION_2`
-- `?scene=MISSION_3`
-- `?scene=MISSION_4`
-- `?scene=MISSION_5`
-- `?scene=ENDING`
-- `?scene=VICTORY`
-
-### Production Build
-
+### 2. Install & Run Backend API (Optional for Online Leaderboard)
 ```bash
-npm run build
-npm run preview
+cd server
+npm install
+cp .env.example .env
+npm run dev
 ```
+The API listens on `http://localhost:4000` (Vite automatically proxies `/api` requests during development).
 
-## Project Architecture
-
-```text
-.
-├── index.html                  # Title, SEO/Open Graph meta, favicon, Bangla font links
-├── vercel.json                 # Vercel SPA rewrites, security headers, asset caching
-├── package.json                # Minimal dependencies: phaser, react, react-dom, vite
-├── vite.config.js              # Vite config with chunk splitting
-├── public/
-│   ├── og-preview.svg          # Social sharing preview image (1200x630)
-│   └── assets/
-│       ├── characters/         # apa-character, guard-mama, player-character, npc-villager
-│       └── sprites/            # checkpoint booth, rickshaw, apa-vehicle, binoculars, 4 obstacles
-└── src/
-    ├── main.jsx                # React root (StrictMode enabled)
-    ├── index.css               # Full-viewport mobile-safe CSS reset
-    ├── App.jsx                 # Scene overlay router, run tracking, pause & victory flow
-    ├── App.css                 # Canvas container & touch-action rules
-    ├── components/
-    │   ├── GameCanvas.jsx      # Phaser lifecycle owner + tab visibility auto-pause
-    │   ├── MainMenuOverlay.*   # Retro cartoon main menu & how-to-play modal
-    │   ├── IntroOverlay.*      # Breaking news overlay, skip & ready prompt
-    │   ├── MissionHudOverlay.* # Shared HUD (timer, score, pips/lives, pause, win/fail)
-    │   └── VictoryOverlay.*    # Final stats, replay, menu, Web Share API + clipboard fallback
-    ├── game/
-    │   ├── config.js           # Phaser config (AUTO renderer, RESIZE scale, touch/mouse)
-    │   ├── createGame.js       # Singleton-guarded factory & safe destroyGame()
-    │   ├── EventBus.js         # Decoupled React <-> Phaser event emitter
-    │   ├── sceneKeys.js        # Centralized scene key constants
-    │   ├── entities/
-    │   │   └── CharacterAnimator.js # Reusable tween animation controller (8+ states)
-    │   ├── missions/           # Centralized mission configs (mission1–mission5)
-    │   └── scenes/             # BaseScene, BootScene, SceneManager, Menu, Intro, M1–M5, Ending, Sandbox
-    └── utils/
-        ├── audio.js            # Lightweight Web Audio arcade sound synthesizer
-        └── storage.js          # Versioned, fail-safe LocalStorage utility
-```
-
-## Deploying to Vercel
-
-### Option A: Vercel Dashboard (Recommended)
-
-1. Push this repository to GitHub, GitLab, or Bitbucket.
-2. Go to [vercel.com/new](https://vercel.com/new) and import the repository.
-3. Vercel automatically detects `vercel.json` (`framework: vite`, `buildCommand: npm run build`, `outputDirectory: dist`).
-4. Click **Deploy**.
-
-### Option B: Vercel CLI
-
+### 3. Production Build
 ```bash
-npm i -g vercel
-vercel
-# For production:
-vercel --prod
+npm run build         # Typechecks frontend and outputs dist/
+npm run server:build  # Compiles Express API to server/dist/
 ```
 
-## Disclaimer
+---
 
-This is a purely fictional, nonviolent, satire-based browser game created strictly for entertainment. All characters, dialogues, vehicles, and checkpoints are fictional.
+## Environment Variables
+
+See `.env.example` and `server/.env.example`:
+
+| Variable | Side | Default | Purpose |
+| --- | --- | --- | --- |
+| `VITE_API_BASE_URL` | Frontend | `/api` | Base URL for backend API |
+| `PORT` | Backend | `4000` | Express HTTP port |
+| `MONGODB_URI` | Backend | *(empty → memory mode)* | MongoDB connection string |
+| `CLIENT_ORIGIN` | Backend | `http://localhost:5173` | Allowed CORS origin |
+| `RATE_LIMIT_WINDOW_MS` | Backend | `60000` | Rate-limit window in ms |
+| `RATE_LIMIT_MAX` | Backend | `120` | General API limit per window |
+| `SCORE_SUBMIT_LIMIT_MAX` | Backend | `20` | Score submit limit per window |
+
+---
+
+## Custom Assets & Audio Manifest
+
+All 3D visuals and SFX work out of the box using procedural Three.js geometry and Web Audio synthesis.
+
+- **Authorized Voice Clips**: Place licensed/original `.mp3` files under `public/audio/voice/` and set `enabled: true` inside `src/data/audioManifest.ts`. Never use unauthorized recordings or voice imitations of real people.
+- **GLTF/GLB Models**: Custom optimized models can be integrated through `src/game/engine/AssetLoader.ts`.
+
+---
+
+## Backend API Documentation
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Health check & active DB mode (`mongodb` or `memory`) |
+| `GET` | `/api/leaderboard?period=daily\|weekly\|all_time&missionId=&mode=&difficulty=` | Ranked leaderboard entries |
+| `POST` | `/api/leaderboard/submit` | Validated score submission (Zod, moderation, anti-cheat bounds, duplicate key guard, rate limit) |
+| `GET` | `/api/profile/:username` | Fetch saved player profile |
+| `PUT` | `/api/profile/:username` | Update unlocked vehicles / achievements |
+
+---
+
+## Controls
+
+| Action | Desktop | Mobile |
+| --- | --- | --- |
+| Accelerate | `W` / `↑` | `GAS` button |
+| Brake / Reverse | `S` / `↓` | `BRK` button |
+| Steer | `A` / `D` or `←` / `→` | Touch arrows / optional tilt |
+| Drift / Handbrake | `Space` | `DRIFT` button |
+| Nitro Boost | `Shift` | Flame button |
+| Horn | `H` | Speaker button |
+| Pause | `Esc` | Pause button |
+
+---
+
+## Deployment
+
+- **Frontend (Vercel / Netlify / Cloudflare Pages)**: Build command `npm run build`, output directory `dist`. Set `VITE_API_BASE_URL` to your deployed backend URL.
+- **Backend (Render / Railway / Fly.io / VPS)**: Root directory `server`, build command `npm run build`, start command `npm start`. Provide `MONGODB_URI` (e.g., MongoDB Atlas) and `CLIENT_ORIGIN`.
