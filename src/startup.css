@@ -1,6 +1,5 @@
 .startup {
-  --ease-out: cubic-bezier(.23, 1, .32, 1);
-  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -37,9 +36,14 @@
   font-weight: 700;
   animation: enter 240ms 350ms backwards;
 }
-.startup-skip svg { color: var(--gold); }
-@media (hover:hover) and (pointer:fine) {
-  .startup-skip:hover { border-color: var(--gold); color: var(--gold); }
+.startup-skip svg {
+  color: var(--gold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .startup-skip:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
 }
 
 .startup-mark {
@@ -49,7 +53,9 @@
   text-align: center;
   transform: rotate(-4deg) skewX(-10deg);
   white-space: nowrap;
-  animation: startup-impact 320ms 3s var(--ease-out) both, startup-cut 200ms 4320ms ease-out forwards;
+  animation:
+    startup-impact 320ms 3s var(--ease-out) both,
+    startup-cut 200ms 4320ms ease-out forwards;
 }
 .startup-mark::before {
   content: '';
@@ -62,76 +68,149 @@
 }
 .startup-mark h1 {
   position: relative;
-  font: 700 1em/1.12 'Hind Siliguri', sans-serif;
-  letter-spacing: -.025em;
+  font:
+    700 1em/1.12 'Hind Siliguri',
+    sans-serif;
+  letter-spacing: -0.025em;
   color: #fffaf0;
-  text-shadow: .024em .036em #0b0c10, .038em .05em #ad241d, 0 0 .22em #ff9c2d2b;
-  -webkit-text-stroke: .009em currentColor;
+  text-shadow:
+    0.024em 0.036em #0b0c10,
+    0.038em 0.05em #ad241d,
+    0 0 0.22em #ff9c2d2b;
+  -webkit-text-stroke: 0.009em currentColor;
 }
-.startup-mark span { display: inline-block; }
+.startup-mark span {
+  display: inline-block;
+}
 .startup-mark span + span {
   color: var(--gold);
   animation: startup-punch 240ms 3060ms var(--ease-out) both;
 }
-.startup-mark h1::before, .startup-mark h1::after {
+.startup-mark h1::before,
+.startup-mark h1::after {
   content: '';
   position: absolute;
   z-index: -1;
   top: 24%;
-  height: .5em;
+  height: 0.5em;
   width: 58%;
   background: linear-gradient(90deg, transparent, #ff2435 84%);
-  clip-path: polygon(0 19%,100% 0,97% 27%,43% 34%,95% 39%,92% 64%,16% 69%,90% 74%,87% 100%);
+  clip-path: polygon(0 19%, 100% 0, 97% 27%, 43% 34%, 95% 39%, 92% 64%, 16% 69%, 90% 74%, 87% 100%);
   animation: startup-slash 300ms 2960ms var(--ease-out) both;
 }
-.startup-mark h1::before { right: 101%; }
-.startup-mark h1::after { left: 103%; rotate: 180deg; animation-delay: 3020ms; }
+.startup-mark h1::before {
+  right: 101%;
+}
+.startup-mark h1::after {
+  left: 103%;
+  rotate: 180deg;
+  animation-delay: 3020ms;
+}
 .startup-tag {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .65em;
+  gap: 0.65em;
   font-weight: 700;
-  font-size: .29em;
-  margin-top: .2em;
+  font-size: 0.29em;
+  margin-top: 0.2em;
   color: #fff6e1;
   animation: startup-rise 300ms 3230ms var(--ease-out) backwards;
 }
-.startup-tag::before,.startup-tag::after {
+.startup-tag::before,
+.startup-tag::after {
   content: '';
   width: 1.8em;
-  height: .08em;
+  height: 0.08em;
   background: var(--gold);
 }
-.startup-still .startup-mark,.startup-still .startup-mark *,.startup-still .startup-mark h1::before,.startup-still .startup-mark h1::after {
+.startup-still .startup-mark,
+.startup-still .startup-mark *,
+.startup-still .startup-mark h1::before,
+.startup-still .startup-mark h1::after {
   animation: none;
 }
-.startup-still { transition-duration: 180ms; }
-.startup-still.startup-out .startup-mark { opacity: 0; }
-.app-root:has(+ .startup-out) .profile { opacity:0 }
-.app-root .profile {transition: opacity 180ms ease-out}
-
-@keyframes startup-cut { to {opacity: 0} }
-@keyframes startup-impact {
-  from { opacity:0; transform:translateX(-12%) rotate(-6deg) skewX(-15deg) scale(1.18) }
-  to { opacity:1;transform:rotate(-4deg) skewX(-10deg) }
+.startup-still {
+  transition: opacity 180ms ease !important;
 }
-@keyframes startup-slash { from { transform: translateX(-86%); opacity:0 } }
-@keyframes startup-punch { from {transform:translateX(22%);opacity:0} }
-@keyframes startup-rise { from {transform:translateY(32%);opacity:0} }
-@keyframes startup-button { from {opacity:0;transform:translateX(-8%) skew(-8deg)} }
+.app-root:has(+ .startup-out) .profile {
+  opacity: 0;
+}
+.app-root .profile {
+  transition: opacity 180ms ease-out;
+}
+
+@keyframes startup-cut {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes startup-impact {
+  from {
+    opacity: 0;
+    transform: translateX(-12%) rotate(-6deg) skewX(-15deg) scale(1.18);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) skewX(-10deg);
+  }
+}
+@keyframes startup-slash {
+  from {
+    transform: translateX(-86%);
+    opacity: 0;
+  }
+}
+@keyframes startup-punch {
+  from {
+    transform: translateX(22%);
+    opacity: 0;
+  }
+}
+@keyframes startup-rise {
+  from {
+    transform: translateY(32%);
+    opacity: 0;
+  }
+}
+@keyframes startup-button {
+  from {
+    opacity: 0;
+    transform: translateX(-8%) skew(-8deg);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .app-root:has(+ .startup-out:not(.startup-still)) .modes button {
-    animation: startup-button 280ms cubic-bezier(.23,1,.32,1) backwards;
+    animation: startup-button 280ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
-  .app-root:has(+ .startup-out) .modes button:nth-child(2) { animation-delay:60ms }
-  .app-root:has(+ .startup-out) .modes button:nth-child(3) { animation-delay:120ms }
+  .app-root:has(+ .startup-out) .modes button:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .app-root:has(+ .startup-out) .modes button:nth-child(3) {
+    animation-delay: 120ms;
+  }
 }
-@media (orientation:portrait) {
-  .startup-mark {font-size: 21vw;line-height:1}
-  .startup-mark span {display:block}
-  .startup-mark h1::before,.startup-mark h1::after { top: 17%;width:70% }
-  .startup-mark h1::before { right:84% }
-  .startup-mark h1::after { left:86% }
-  .startup-tag { margin-top:.48em; font-size:.33em }
+@media (orientation: portrait) {
+  .startup-mark {
+    font-size: 21vw;
+    line-height: 1;
+  }
+  .startup-mark span {
+    display: block;
+  }
+  .startup-mark h1::before,
+  .startup-mark h1::after {
+    top: 17%;
+    width: 70%;
+  }
+  .startup-mark h1::before {
+    right: 84%;
+  }
+  .startup-mark h1::after {
+    left: 86%;
+  }
+  .startup-tag {
+    margin-top: 0.48em;
+    font-size: 0.33em;
+  }
 }

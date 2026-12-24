@@ -604,3 +604,35 @@ kbd {
     flex-basis: auto;
   }
 }
+
+.panel, .panel-body, .compact, .launch > div, .cards section, .submit input {min-width: 0}
+.panel-body, .routes, .compact, [role="dialog"] > div {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.panel-body input[type=text] {user-select:text;-webkit-user-select:text;font-size:16px}
+.campaign [role="dialog"] {
+  padding: calc(var(--top) + 8px) calc(var(--right) + 12px) calc(var(--bottom) + 8px) calc(var(--left) + 12px) !important;
+  grid-template-rows: 100%;
+  grid-template-columns: 100%;
+}
+.campaign [role="dialog"] > div {
+  max-width:100%;
+  max-height:100%;
+  overflow:auto;
+}
+.campaign [role="dialog"] .btn {white-space:normal;gap:8px;flex-wrap:wrap}
+@media (max-height: 410px) {
+  .campaign [role="dialog"] > div {padding:10px 14px !important}
+  .campaign [role="dialog"] .btn {padding:5px 10px !important;min-height:44px}
+  .compact {padding:10px}
+  .panel-head .btn {min-height:40px}
+}
+@media (max-width: 620px) {
+  .overlay {padding-inline:calc(var(--left) + 8px) calc(var(--right) + 8px)}
+  .panel-head h2 {overflow-wrap:anywhere}
+  .panel-head .tabs {max-width:100%}
+  .filters, .submit {flex-wrap:wrap}
+  .board li > * {min-width:0;overflow-wrap:anywhere}
+}

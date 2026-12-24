@@ -14,7 +14,7 @@ import type {
 } from '../../types/game';
 import { VEHICLE_MAP } from '../../data/vehicles';
 import { POWERUP_MAP } from '../../data/powerups';
-import { GRAPHICS_PRESETS } from './GraphicsConfig';
+import { RenderBudget, visualPreset } from './GraphicsConfig';
 import { SeededRandom } from './SeededRandom';
 import { AssetLoader } from './AssetLoader';
 import { PhysicsWorld } from './PhysicsWorld';
@@ -126,6 +126,8 @@ export class GameEngine {
   private fpsClock = 0;
   private currentFps = 60;
   private paused = false;
+  private ready = false;
+  private unlockAudio = () => this.audio.unlock();
   private introTime = 0;
   private lastCount = -1;
   private dialogueEnd = 0;
@@ -152,7 +154,8 @@ export class GameEngine {
   }
 
   async init(): Promise<void> {
-    const preset = GRAPHICS_PRESETS[this.params.settings.graphics];
+    const preset = visualPreset(this.params.settings.graphics);
+    this.budget = new RenderBudget(preset.pixelRatioCap, this.params.settings.resolution);
     const mission = this.params.mission;
 
     this.scene = new THREE.Scene();
@@ -168,10 +171,7 @@ export class GameEngine {
       powerPreference: 'high-performance',
     });
     this.renderer.domElement.addEventListener('webglcontextlost', this.onLost);
-    this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap) * this.params.settings.resolution,
-    );
+    this.renderer.setDrawingBufferSize(w,h,this.budget.ratio(w,h));
     const shadows = preset.shadows && this.params.settings.shadows;
     this.renderer.shadowMap.enabled = shadows;
     if (shadows) {
@@ -257,6 +257,9 @@ export class GameEngine {
     );
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('touchend', this.unlockAudio);
+    window.addEventListener('keydown', this.unlockAudio);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
 
     this.callbacks.onStage(5);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -266,8 +269,9 @@ export class GameEngine {
     if (this.renderer.getContext().isContextLost()) throw Error('WebGL context lost');
     this.callbacks.onStage(6);
 
+    this.ready = true;
     this.lastTime = performance.now();
-    this.rafId = requestAnimationFrame(this.loop);
+    if (!this.paused) this.rafId = requestAnimationFrame(this.loop);
   }
 
   private setupAtmosphere(mission: MissionDef, fogScale: number): void {
@@ -311,13 +315,14 @@ export class GameEngine {
     this.scene.add(sun);
   }
 
+  private budget!: RenderBudget;
   private handleResize = (): void => {
     if (!this.renderer || !this.camera) return;
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    this.renderer.setDrawingBufferSize(w,h,this.budget.ratio(w,h));
   };
 
   setPaused(paused: boolean): void {
@@ -325,7 +330,12 @@ export class GameEngine {
     this.paused = paused;
     this.input.setPaused(paused);
     this.audio.setPaused(paused);
-    if (!paused) this.lastTime = performance.now();
+    if (paused) {
+      if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    } else {
+      this.lastTime = performance.now();
+      if (this.ready) this.rafId = requestAnimationFrame(this.loop);
+    }
   }
 
   updateSettings(settings: SettingsState): void {
@@ -343,7 +353,7 @@ export class GameEngine {
     drift?: boolean;
     nitro?: boolean;
   }): void {
-    this.audio.unlock();
+    if (Object.values(partial).some(Boolean)) this.audio.unlock();
     this.input.setTouch(partial);
   }
 
@@ -380,11 +390,12 @@ export class GameEngine {
   private renderFrame(now: number): void {
     if (this.disposed) return;
     if (this.finished) return;
-    this.rafId = requestAnimationFrame(this.loop);
     if (this.paused) return;
+    this.rafId = requestAnimationFrame(this.loop);
 
     const rawDt = (now - this.lastTime) / 1000;
     this.lastTime = now;
+    if (this.budget.sample(rawDt)) this.handleResize();
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
     this.fpsFrames++;
@@ -923,6 +934,8 @@ export class GameEngine {
   private finishMission(won: boolean, reason: MissionResult['reason']): void {
     if (this.finished) return;
     this.finished = true;
+    window.removeEventListener('touchend', this.unlockAudio);
+    window.removeEventListener('keydown', this.unlockAudio);
     this.input.detach();
     this.audio.silenceEngine();
     this.audio.playResult(won);
@@ -982,6 +995,7 @@ export class GameEngine {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.input.detach();
     this.road?.dispose();
     this.traffic?.dispose();

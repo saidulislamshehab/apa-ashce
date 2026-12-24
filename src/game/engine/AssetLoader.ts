@@ -1,3 +1,4 @@
+import { constrained, touchDevice } from './GraphicsConfig';
 import * as THREE from 'three';
 
 /**
@@ -14,9 +15,10 @@ export class AssetLoader {
     if (rural && this.ruralRoadTexture) return this.ruralRoadTexture;
 
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    const size = constrained ? 256 : 512;
+    canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d')!;
+    ctx.scale(size / 512,size / 512);
 
     if (rural) {
       ctx.fillStyle = '#5c5346';
@@ -64,7 +66,7 @@ export class AssetLoader {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = constrained ? 1 : touchDevice ? 2 : 4;
     if (rural) this.ruralRoadTexture = tex;
     else this.roadTexture = tex;
     return tex;

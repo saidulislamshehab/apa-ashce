@@ -311,80 +311,80 @@ section.target {
 .mobile-controls {
   display: none;
 }
-@media (any-pointer: coarse), (max-width: 900px) {
-  .hud,
-  .mobile-controls {
-    --space: clamp(7px, 1.45vw, 22px);
-    font-size: clamp(13px, 1.6vw, 17px);
-  }
-  .mobile-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-    padding: 0 var(--r) var(--b) var(--l);
-  }
-  .mobile-controls > div {
-    display: flex;
-    gap: 6px;
-    align-items: end;
-  }
-  .mobile-controls button {
-    width: var(--size);
-    height: var(--size);
-    background: #04121dd6;
-    border: 1px solid #ffffff70;
-    border-radius: 12px;
-    pointer-events: auto;
-    font-size: 1.25em;
-    text-transform: uppercase;
-    touch-action: none;
-  }
-  .mobile-controls > div:last-child button:last-child {
-    color: #06121c;
-    background: var(--gold);
-  }
-  .mobile-controls button:active {
-    background: #247368;
-    scale: 0.96;
-  }
-  .hud-bottom {
-    bottom: calc(var(--b) + var(--size) + 9px);
-  }
-  .radio {
-    bottom: auto;
-    top: calc(var(--t) + 3.8em);
-    max-width: 42%;
-  }
-  .notice ~ .radio {
-    display: none;
-  }
-  .hud section {
-    min-width: 9em;
-    padding: 0.45em 0.62em;
-  }
-  .hud section.target {
-    width: 25vw;
-  }
-  .hud .speed b {
-    font-size: 1.8em;
-  }
-  .hud .speed .nitro b {
-    font-size: 1em;
-  }
-  .hud .score strong {
-    font-size: 1.42em;
-  }
-  .hud .map {
-    width: 4em;
-    height: 5em;
-  }
-  .notice {
-    top: calc(var(--t) + 3.75em);
-    max-width: 42%;
-  }
-  .effects {
-    max-width: 12em;
-  }
+
+.viewport[data-touch] .hud,
+.viewport[data-touch] .mobile-controls {
+  --space: clamp(7px, 1.45vw, 22px);
+  font-size: clamp(13px, 1.6vw, 17px);
+}
+.viewport[data-touch] .mobile-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  padding: 0 var(--r) var(--b) var(--l);
+}
+.mobile-controls > div {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+}
+.mobile-controls button {
+  width: var(--size);
+  height: var(--size);
+  background: #04121dd6;
+  border: 1px solid #ffffff70;
+  border-radius: 12px;
+  pointer-events: auto;
+  font-size: 1.25em;
+  text-transform: uppercase;
+  touch-action: none;
+}
+.mobile-controls > div:last-child button:last-child {
+  color: #06121c;
+  background: var(--gold);
+}
+.mobile-controls button[data-held],
+.mobile-controls button:active {
+  background: #247368;
+  scale: 0.96;
+}
+.viewport[data-touch] .hud-bottom {
+  bottom: calc(var(--b) + var(--size) + 9px);
+}
+.viewport[data-touch] .radio {
+  bottom: auto;
+  top: calc(var(--t) + 3.8em);
+  max-width: 42%;
+}
+.viewport[data-touch] .notice ~ .radio {
+  display: none;
+}
+.viewport[data-touch] .hud section {
+  min-width: 9em;
+  padding: 0.45em 0.62em;
+}
+.viewport[data-touch] .hud section.target {
+  width: 25vw;
+}
+.viewport[data-touch] .hud .speed b {
+  font-size: 1.8em;
+}
+.viewport[data-touch] .hud .speed .nitro b {
+  font-size: 1em;
+}
+.viewport[data-touch] .hud .score strong {
+  font-size: 1.42em;
+}
+.viewport[data-touch] .hud .map {
+  width: 4em;
+  height: 5em;
+}
+.viewport[data-touch] .notice {
+  top: calc(var(--t) + 3.75em);
+  max-width: 42%;
+}
+.viewport[data-touch] .effects {
+  max-width: 12em;
 }
 @media (max-height: 500px) {
   .hud,
@@ -428,3 +428,55 @@ section.target {
     padding: 2px;
   }
 }
+
+.viewport, .story {
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.viewport { touch-action: none; }
+.mobile-controls button {
+  padding: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  -webkit-touch-callout: none;
+}
+.viewport[data-touch] .mobile-controls button {
+  font-size: clamp(14px, 2.3vw, 20px);
+  box-shadow: inset 0 -3px 0 #0003;
+}
+.viewport[data-touch] .mobile-controls button[data-held] {
+  color: white;
+  background: #156455;
+  border-color: var(--green);
+  box-shadow: inset 0 0 12px #52e2ae66;
+  transform: scale(.94);
+}
+.viewport[data-touch] .hud .btn {
+  min-height: 46px;
+  touch-action: none;
+}
+.viewport[data-touch] .hud .btn svg { width: 22px; height: 22px; }
+.hud .notice, .hud .radio {overflow-wrap:anywhere}
+@media (max-height: 425px) {
+  .viewport[data-touch] .hud, .viewport[data-touch] .mobile-controls {
+    --size: clamp(44px, 13vh, 56px);
+    --space: 8px;
+    font-size: 13px;
+  }
+  .hud .score {max-width: 32%; overflow-wrap:anywhere}
+  .hud .score > div {flex-wrap: wrap; gap: 2px 5px}
+  .viewport[data-touch] .hud .speed b {font-size:1.5em}
+  .hud .notice, .hud .radio {top: calc(var(--t) + 4em); max-width:34%}
+  .viewport[data-touch] .hud-bottom {bottom:calc(var(--b) + var(--size) + 6px)}
+  .intro section {padding: 4px 12px}
+  .intro h2 {font-size:21px}
+  .intro p {bottom:14%;font-size:12px}
+}
+@media (max-width: 669px) and (orientation:landscape) {
+  .viewport[data-touch] .mobile-controls {--size:clamp(44px,7.6vw,50px)}
+  .mobile-controls > div {gap:4px}
+  .hud .score > div small {font-size:11px}
+  .viewport[data-touch] .hud section.target {min-width:0;width:26%}
+}
+.story .skip {min-height: 40px}

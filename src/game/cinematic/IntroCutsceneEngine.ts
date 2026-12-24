@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { SettingsState, VehicleId } from '../../types/game';
 import { AssetLoader } from '../engine/AssetLoader';
-import { GRAPHICS_PRESETS } from '../engine/GraphicsConfig';
+import { RenderBudget, visualPreset } from '../engine/GraphicsConfig';
 import { EnvironmentFactory } from '../entities/EnvironmentFactory';
 import { VehicleFactory, type VehicleVisual } from '../entities/VehicleFactory';
 import { ParticleSystem } from '../entities/ParticleSystem';
@@ -106,7 +106,8 @@ export class IntroCutsceneEngine {
   }
 
   init(): void {
-    const preset = GRAPHICS_PRESETS[this.settings.graphics];
+    const preset = visualPreset(this.settings.graphics);
+    this.budget = new RenderBudget(preset.pixelRatioCap, this.settings.resolution);
 
     // Preload road & signboard textures used by gameplay too
     this.assets.getRoadTexture(false);
@@ -125,8 +126,7 @@ export class IntroCutsceneEngine {
       antialias: preset.antialias,
       powerPreference: 'high-performance',
     });
-    this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap) * this.settings.resolution);
+    this.handleResize();
     this.renderer.shadowMap.enabled = preset.shadows && this.settings.shadows;
     if (preset.shadows) this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -157,6 +157,7 @@ export class IntroCutsceneEngine {
     this.particles = new ParticleSystem(this.scene, Math.min(180, preset.maxParticles), 0);
 
     window.addEventListener('resize', this.handleResize);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
     this.audio.unlock();
 
     this.lastTime = performance.now();
@@ -372,13 +373,15 @@ export class IntroCutsceneEngine {
     this.scene.add(this.goat);
   }
 
+  private budget!: RenderBudget;
   private handleResize = (): void => {
     if (!this.renderer || !this.camera) return;
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
+    this.camera.zoom = Math.min(1, this.camera.aspect / 1.25);
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    this.renderer.setDrawingBufferSize(w,h,this.budget.ratio(w,h));
   };
 
   skip(): void {
@@ -397,6 +400,7 @@ export class IntroCutsceneEngine {
 
     const rawDt = (now - this.lastTime) / 1000;
     this.lastTime = now;
+    if (this.budget.sample(rawDt)) this.handleResize();
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
     this.elapsed += dt;
@@ -860,6 +864,7 @@ export class IntroCutsceneEngine {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.audio.dispose();
     this.apa?.dispose();
     this.playerChar?.dispose();

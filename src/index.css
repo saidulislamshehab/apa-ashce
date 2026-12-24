@@ -43,7 +43,10 @@ html,
 #root,
 .app-root {
   height: 100%;
+  height: 100dvh;
   width: 100%;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
   overflow: hidden;
   user-select: none;
 }
@@ -64,7 +67,9 @@ html,
 .art {
   background: #09151c url('/assets/backgrounds/dhaka.webp') 39% 48% / cover no-repeat;
 }
-.scene canvas {
+.scene canvas, .story canvas {
+  width: 100%;
+  height: 100%;
   display: block;
 }
 button,

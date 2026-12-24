@@ -13,6 +13,10 @@ export class InputManager {
   private paused = false;
   setPaused(value: boolean) {
     this.paused = value;
+    this.boundBlur();
+  }
+  private boundBlur = () => {
+    this.tiltSteer = 0;
     this.keys.clear();
     for (const key of Object.keys(this.touch) as (keyof typeof this.touch)[]) this.touch[key] = false;
   }
@@ -49,12 +53,10 @@ export class InputManager {
     this.keys.delete(e.code);
   };
 
-  private boundBlur = () => {
-    this.keys.clear();
-  };
+
 
   private boundOrientation = (e: DeviceOrientationEvent) => {
-    if (!this.tiltEnabled) {
+    if (this.paused || !this.tiltEnabled) {
       this.tiltSteer = 0;
       return;
     }
@@ -88,7 +90,7 @@ export class InputManager {
   }
 
   setTouch(partial: Partial<typeof this.touch>): void {
-    Object.assign(this.touch, partial);
+    if (!this.paused) Object.assign(this.touch, partial);
   }
 
   read(): ControlInput {

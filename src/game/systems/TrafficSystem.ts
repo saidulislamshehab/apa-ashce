@@ -33,7 +33,16 @@ export class TrafficSystem {
     private difficulty: Difficulty,
     private rng: SeededRandom,
     private maxTraffic: number
-  ) {}
+  ) {
+    // Enforce difficulty-based simultaneous obstacle vehicle caps:
+    // সহজ (hard) = 1, মোটামুটি (extreme) = 2, কঠিন (nightmare) = 3
+    const capByDifficulty: Record<Difficulty, number> = {
+      hard: 1,
+      extreme: 2,
+      nightmare: 3,
+    };
+    this.maxTraffic = Math.min(this.maxTraffic, capByDifficulty[this.difficulty] ?? 1);
+  }
 
   getLaneCenter(lane: number): number {
     const laneCount = this.mission.lanes;
@@ -43,7 +52,7 @@ export class TrafficSystem {
 
   initAhead(playerZ: number): void {
     for (let i = 0; i < Math.min(8, this.maxTraffic); i++) {
-      this.spawnOne(playerZ - 35 - i * 24);
+      this.spawnOne(playerZ - 55 - i * 38);
     }
   }
 
@@ -65,9 +74,10 @@ export class TrafficSystem {
     const lane = forcedLane ?? this.rng.int(0, lanes - 1);
     const x = this.getLaneCenter(lane);
 
-    // Avoid overlapping existing cars at spawn
+    // Avoid overlapping or unavoidable traffic formations: keep generous spacing
     for (const e of this.entities) {
-      if (Math.abs(e.x - x) < 2.6 && Math.abs(e.z - zPos) < 12) return null;
+      if (Math.abs(e.z - zPos) < 28) return null;
+      if (Math.abs(e.x - x) < 2.6 && Math.abs(e.z - zPos) < 36) return null;
     }
 
     // Authentic Bangladeshi left-side traffic:
