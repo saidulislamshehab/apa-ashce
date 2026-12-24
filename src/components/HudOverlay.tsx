@@ -42,8 +42,10 @@ export function HudOverlay({ onPause }: Props) {
         />
       )}
 
-      {/* TOP BAR */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+      {/* TOP GROUP: Top HUD bar + Upper Notifications (keeps road completely clear) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+        {/* TOP BAR */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
         {/* Target HP & Distance */}
         <div className="hud-card" style={{ padding: '0.58rem 0.82rem', minWidth: 190, maxWidth: 250 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 700, color: '#fda4af' }}>
@@ -147,59 +149,61 @@ export function HudOverlay({ onPause }: Props) {
         </div>
       </div>
 
-      {/* CENTER BANNERS (Events / Dialogue / Warnings) */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '0.4rem',
-          marginTop: '-1rem',
-        }}
-      >
-        {hud.wrongWayWarning && (
-          <div className="badge badge-red" style={{ fontSize: '0.9rem', padding: '0.35rem 0.9rem' }}>
-            {t.wrongWay}
-          </div>
-        )}
-        {hud.isUTurnActive && (
-          <div className="badge badge-gold" style={{ fontSize: '0.88rem' }}>
-            ↩ OPERATION U-TURN! Sharp Drift Ahead!
-          </div>
-        )}
-        {hud.discoveredDecoyWarning && (
-          <div className="badge badge-red" style={{ fontSize: '0.88rem' }}>
-            {hud.discoveredDecoyWarning}
-          </div>
-        )}
-        {hud.activeEventText && (
-          <div className="hud-card" style={{ padding: '0.38rem 0.95rem', fontSize: '0.88rem', fontWeight: 700, color: '#fde047' }}>
-            {hud.activeEventText}
-          </div>
-        )}
-        {hud.activeDialogue && (
-          <div
-            className="hud-card"
-            style={{
-              padding: '0.48rem 1rem',
-              fontSize: '0.9rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              borderColor: 'rgba(22,163,74,0.6)',
-              maxWidth: 460,
-            }}
-          >
-            <Volume2 size={15} color="#4ade80" />
-            <span>{isBn ? hud.activeDialogue.textBn : hud.activeDialogue.textEn}</span>
-          </div>
-        )}
-        {hud.shortcutPrompt && (
-          <div className="badge badge-green" style={{ fontSize: '0.84rem' }}>
-            ☕ {t.shortcutHint} +320
-          </div>
-        )}
+        {/* UPPER NOTIFICATIONS / BANNERS (Events / Dialogue / Warnings) */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.4rem',
+            width: '100%',
+            padding: '0 0.5rem',
+          }}
+        >
+          {hud.wrongWayWarning && (
+            <div className="badge badge-red" style={{ fontSize: '0.9rem', padding: '0.35rem 0.9rem' }}>
+              {t.wrongWay}
+            </div>
+          )}
+          {hud.isUTurnActive && (
+            <div className="badge badge-gold" style={{ fontSize: '0.88rem' }}>
+              ↩ OPERATION U-TURN! Sharp Drift Ahead!
+            </div>
+          )}
+          {hud.discoveredDecoyWarning && (
+            <div className="badge badge-red" style={{ fontSize: '0.88rem' }}>
+              {hud.discoveredDecoyWarning}
+            </div>
+          )}
+          {hud.activeEventText && (
+            <div className="hud-card" style={{ padding: '0.38rem 0.95rem', fontSize: '0.88rem', fontWeight: 700, color: '#fde047' }}>
+              {hud.activeEventText}
+            </div>
+          )}
+          {hud.activeDialogue && (
+            <div
+              className="hud-card"
+              style={{
+                padding: '0.48rem 1rem',
+                fontSize: '0.9rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                borderColor: 'rgba(22,163,74,0.6)',
+                maxWidth: 460,
+              }}
+            >
+              <Volume2 size={15} color="#4ade80" />
+              <span>{isBn ? hud.activeDialogue.textBn : hud.activeDialogue.textEn}</span>
+            </div>
+          )}
+          {hud.shortcutPrompt && (
+            <div className="badge badge-green" style={{ fontSize: '0.84rem' }}>
+              ☕ {t.shortcutHint} +320
+            </div>
+          )}
+        </div>
       </div>
 
       {/* BOTTOM BAR: Active Buffs + Speedometer & Nitro */}
