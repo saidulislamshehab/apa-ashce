@@ -3,6 +3,28 @@ import { AUDIO_MANIFEST } from '../../data/audioManifest';
 import { DIALOGUE_LINES } from '../../data/dialogue';
 import type { ActiveDialogue, DialogueLine, SettingsState } from '../../types/game';
 
+const GAMEPLAY_VOICE_KEYS = [
+  'voice_apar_power_chai',
+  'voice_aur_ek_namrud',
+  'voice_ei_mobile_phone',
+  'voice_haranor_betha',
+  'voice_iska_matlab',
+  'voice_ki_oporadh',
+  'voice_misti_kumra',
+  'voice_podda_nodite',
+  'voice_pyeaj_charao',
+];
+
+const COLLISION_VOICE_KEYS = [
+  'voice_ki_oporadh',
+  'voice_iska_matlab',
+  'voice_podda_nodite',
+  'voice_aur_ek_namrud',
+  'voice_ei_mobile_phone',
+  'voice_haranor_betha',
+  'voice_apar_power_chai',
+];
+
 /**
  * Event-driven audio engine combining Howler.js (for authorized drop-in clips
  * defined in audioManifest.ts) with a rich Web Audio API synthesizer fallback
@@ -24,6 +46,17 @@ export class AudioManager {
   private started = false;
   private screechCooldown = 0;
 
+  // Non-overlapping voice clip scheduler & smooth ducking
+  private voicePlaying = false;
+  private activeVoiceHowl: Howl | null = null;
+  private nextVoiceAllowedAtSec = 1.5;
+  private nextAmbientVoiceAtSec = 3.0;
+  private voiceQueue: string[] = [];
+  private duckFactor = 1.0;
+  private pendingVoiceTimer: number | null = null;
+  private lastVoiceKey = '';
+  private lastCollisionVoiceAtSec = -999;
+
   constructor(settings: SettingsState, onDialogue?: (d: ActiveDialogue) => void) {
     this.updateSettings(settings);
     this.onDialogue = onDialogue;
@@ -36,6 +69,10 @@ export class AudioManager {
     if (this.paused === paused) return;
     this.paused = paused;
     if (paused) {
+      if (this.pendingVoiceTimer !== null) {
+        clearTimeout(this.pendingVoiceTimer);
+        this.pendingVoiceTimer = null;
+      }
       this.ctx?.suspend().catch(() => {});
       this.pausedClips = Array.from(this.howls.values()).filter((h) => h.playing());
       this.pausedClips.forEach((h) => h.pause());
@@ -70,7 +107,7 @@ export class AudioManager {
       sfxVolume: settings.sfxVolume * settings.masterVolume,
     };
     if (this.engineGain && this.ctx) {
-      const vol = this.settings.muted ? 0 : 0.055 * this.settings.sfxVolume;
+      const vol = this.settings.muted ? 0 : 0.055 * this.settings.sfxVolume * this.duckFactor;
       this.engineGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.08);
     }
     if (this.rainGain && this.ctx) {
@@ -132,7 +169,7 @@ export class AudioManager {
       osc.type = 'triangle';
       const freq = notes[this.musicStep % notes.length];
       osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.03 * this.settings.musicVolume, now);
+      gain.gain.setValueAtTime(0.03 * this.settings.musicVolume * this.duckFactor, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
       osc.connect(gain).connect(this.ctx.destination);
       osc.start(now);
@@ -146,8 +183,18 @@ export class AudioManager {
     const now = this.ctx.currentTime;
     const baseFreq = 54 + speedRatio * 140 + (boosting ? 55 : 0);
     this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.06);
-    const targetGain = this.settings.muted ? 0 : (0.028 + speedRatio * 0.045) * this.settings.sfxVolume;
+    const targetGain = this.settings.muted
+      ? 0
+      : (0.028 + speedRatio * 0.045) * this.settings.sfxVolume * this.duckFactor;
     this.engineGain.gain.setTargetAtTime(targetGain, now, 0.08);
+
+    // Mid-game shuffled queue: play each voice clip at least once with a 3s gap & no overlap
+    if (!this.paused && speedRatio > 0.1) {
+      const nowSec = performance.now() / 1000;
+      if (!this.voicePlaying && nowSec >= this.nextAmbientVoiceAtSec && nowSec >= this.nextVoiceAllowedAtSec) {
+        this.playRandomVoiceClip('ambient');
+      }
+    }
 
     if (drifting) {
       this.screechCooldown -= 0.016;
@@ -231,21 +278,107 @@ export class AudioManager {
     if (howl && !this.settings.muted) {
       howl.volume(Math.min(1, intensity) * this.settings.sfxVolume * 0.8);
       howl.play();
-      return;
+    } else if (this.ctx && !this.settings.muted) {
+      this.playNoiseBurst(0.18, 220, 0.25 * Math.min(1.2, intensity));
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.19);
+      gain.gain.setValueAtTime(0.2 * Math.min(1, intensity) * this.settings.sfxVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.21);
     }
-    if (!this.ctx || this.settings.muted) return;
-    this.playNoiseBurst(0.18, 220, 0.25 * Math.min(1.2, intensity));
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(38, now + 0.19);
-    gain.gain.setValueAtTime(0.2 * Math.min(1, intensity) * this.settings.sfxVolume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    osc.connect(gain).connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.21);
+
+    // Play a collision voice clip only if not spamming (strict lock + 6s collision cooldown)
+    const nowSec = performance.now() / 1000;
+    if (
+      intensity >= 0.4 &&
+      !this.voicePlaying &&
+      this.pendingVoiceTimer === null &&
+      nowSec >= this.nextVoiceAllowedAtSec &&
+      nowSec - this.lastCollisionVoiceAtSec >= 6.0
+    ) {
+      this.lastCollisionVoiceAtSec = nowSec;
+      this.pendingVoiceTimer = window.setTimeout(() => {
+        this.pendingVoiceTimer = null;
+        if (!this.paused) this.playRandomVoiceClip('collision');
+      }, 130);
+    }
+  }
+
+  private refillVoiceQueue(): void {
+    const bag = [...GAMEPLAY_VOICE_KEYS];
+    // Fisher-Yates shuffle so every clip plays exactly once per cycle
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    // Avoid repeating the exact same clip back-to-back across cycle boundaries
+    if (bag.length > 1 && bag[0] === this.lastVoiceKey) {
+      [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+    this.voiceQueue = bag;
+  }
+
+  private pickNextVoiceKey(reason: 'collision' | 'ambient'): string {
+    if (this.voiceQueue.length === 0) {
+      this.refillVoiceQueue();
+    }
+
+    let idx = 0;
+    if (reason === 'collision') {
+      // Prefer a collision-fitting clip still remaining in the current cycle
+      const match = this.voiceQueue.findIndex((k) => COLLISION_VOICE_KEYS.includes(k));
+      if (match !== -1) idx = match;
+    }
+
+    const [chosen] = this.voiceQueue.splice(idx, 1);
+    this.lastVoiceKey = chosen;
+    return chosen;
+  }
+
+  playRandomVoiceClip(reason: 'collision' | 'ambient' = 'ambient'): void {
+    if (this.paused || this.settings.muted || this.settings.voiceVolume <= 0.05) return;
+    const nowSec = performance.now() / 1000;
+    if (this.voicePlaying || nowSec < this.nextVoiceAllowedAtSec) return;
+
+    const key = this.pickNextVoiceKey(reason);
+    const howl = this.howls.get(key);
+    if (!howl) return;
+
+    this.voicePlaying = true;
+    this.activeVoiceHowl = howl;
+    // Smoothly duck engine & chase music while voice plays
+    this.duckFactor = 0.34;
+
+    const targetVol = Math.min(1, this.settings.voiceVolume * 0.95);
+    howl.volume(0.05);
+
+    const finish = () => {
+      if (this.activeVoiceHowl === howl) {
+        this.activeVoiceHowl = null;
+      }
+      this.voicePlaying = false;
+      this.duckFactor = 1.0;
+      const doneSec = performance.now() / 1000;
+      // 3-second smooth gap after each clip finishes before the next one starts
+      this.nextVoiceAllowedAtSec = doneSec + 3.0;
+      this.nextAmbientVoiceAtSec = doneSec + 3.0;
+    };
+
+    howl.off('end');
+    howl.off('loaderror');
+    howl.off('playerror');
+    howl.once('end', finish);
+    howl.once('loaderror', finish);
+    howl.once('playerror', finish);
+
+    const id = howl.play();
+    howl.fade(0.05, targetVol, 160, id);
   }
 
   playNitro(): void {
@@ -308,10 +441,20 @@ export class AudioManager {
     });
 
     const howl = this.howls.get(line.audioKey);
-    if (howl && !this.settings.muted && this.settings.voiceVolume > 0.05) {
+    if (howl && !this.settings.muted && this.settings.voiceVolume > 0.05 && !this.voicePlaying) {
+      this.voicePlaying = true;
+      this.activeVoiceHowl = howl;
+      this.duckFactor = 0.34;
+      howl.off('end');
+      howl.once('end', () => {
+        this.voicePlaying = false;
+        this.activeVoiceHowl = null;
+        this.duckFactor = 1.0;
+        this.nextVoiceAllowedAtSec = performance.now() / 1000 + 5.0;
+      });
       howl.volume(this.settings.voiceVolume);
       howl.play();
-    } else if (this.ctx && !this.settings.muted && this.settings.voiceVolume > 0.05) {
+    } else if (this.ctx && !this.settings.muted && this.settings.voiceVolume > 0.05 && !this.voicePlaying) {
       // Subtle expressive radio chirp cue
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -338,6 +481,14 @@ export class AudioManager {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
+    if (this.pendingVoiceTimer !== null) {
+      clearTimeout(this.pendingVoiceTimer);
+      this.pendingVoiceTimer = null;
+    }
+    this.activeVoiceHowl?.stop();
+    this.activeVoiceHowl = null;
+    this.voicePlaying = false;
+    this.duckFactor = 1.0;
     try {
       this.engineOsc?.stop();
       this.rainNode?.stop();

@@ -49,4 +49,14 @@ export const AUDIO_MANIFEST: Record<string, AudioClipEntry> = {
   intro_player_whoa: { url: '/audio/voice/intro_player_whoa.mp3', volume: 0.95, enabled: false },
   intro_apa_drive: { url: '/audio/voice/intro_apa_drive.mp3', volume: 0.95, enabled: false },
   intro_bg_voice: { url: '/audio/voice/nitto_ami_nisho_ami.mp3', volume: 0.95, enabled: true },
+  // In-game random & collision voice clips (played sequentially with gap & ducking)
+  voice_apar_power_chai: { url: '/audio/voice/apar_power_chai.mp3', volume: 0.95, enabled: true },
+  voice_aur_ek_namrud: { url: '/audio/voice/aur_ek_namrud.mp3', volume: 0.95, enabled: true },
+  voice_ei_mobile_phone: { url: '/audio/voice/ei_mobile_phone.mp3', volume: 0.95, enabled: true },
+  voice_haranor_betha: { url: '/audio/voice/haranor_betha.mp3', volume: 0.95, enabled: true },
+  voice_iska_matlab: { url: '/audio/voice/iska_matlab_kya_hei.mp3', volume: 0.95, enabled: true },
+  voice_ki_oporadh: { url: '/audio/voice/ki_oporadh_korechi.mp3', volume: 0.95, enabled: true },
+  voice_misti_kumra: { url: '/audio/voice/misti_kumra_beguni.mp3', volume: 0.95, enabled: true },
+  voice_podda_nodite: { url: '/audio/voice/podda_nodite_chubano.mp3', volume: 0.95, enabled: true },
+  voice_pyeaj_charao: { url: '/audio/voice/pyeaj_charao_ranna.mp3', volume: 0.95, enabled: true },
 };
