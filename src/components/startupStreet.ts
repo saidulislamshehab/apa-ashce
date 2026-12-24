@@ -312,6 +312,7 @@ export function createStreetShot(canvas:HTMLCanvasElement,lite:boolean){
     haze(c,fx,fy+u*.006,u*.42,u*.12,'#ffb25748');
     faceShadow();
     function faceShadow() {
+      if (!c) return;
       polygon(c,'#010409eb',project(-1.07,0,-2.42),project(1.07,0,-2.42),project(1.07,0,2.37),project(-1.07,0,2.37));
     }
     // Low, widening tire plume and a streaked tail-light reflection.
