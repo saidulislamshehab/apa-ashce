@@ -19,7 +19,7 @@ try {
 const backdrop = new Image();
 backdrop.src = '/assets/backgrounds/dhaka.webp';
 void Promise.allSettled([
-  backdrop.decode(),
+  backdrop.decode?.(),
   document.fonts.load('700 64px "Hind Siliguri"', 'আপা আসছে?'),
   document.fonts.load('500 18px "Hind Siliguri"', 'বাংলা'),
   document.fonts.load('700 20px "Barlow Condensed"'),
@@ -28,6 +28,12 @@ void Promise.allSettled([
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {firstVisit ? <StartupIntro><App /></StartupIntro> : <App />}
+    {firstVisit ? (
+      <StartupIntro>
+        <App />
+      </StartupIntro>
+    ) : (
+      <App />
+    )}
   </React.StrictMode>,
 );

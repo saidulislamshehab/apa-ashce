@@ -51,3 +51,55 @@ export const GRAPHICS_PRESETS: Record<GraphicsQuality, GraphicsPreset> = {
     fogScale: 0.9,
   },
 };
+
+export const touchDevice = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
+const memory = (navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+export const constrained = (navigator.hardwareConcurrency || 8) <= 4 || (memory ?? 8) <= 3;
+
+// Only change visual budgets. Road generation and traffic share the mission RNG.
+export function visualPreset(quality: GraphicsQuality) {
+  const base = GRAPHICS_PRESETS[quality];
+  if (!touchDevice && !constrained) return base;
+  const limit = constrained ? GRAPHICS_PRESETS.low : GRAPHICS_PRESETS.medium;
+  return {
+    ...base,
+    antialias: false,
+    shadows: base.shadows && !constrained && quality === 'high',
+    shadowMapSize: Math.min(base.shadowMapSize, limit.shadowMapSize),
+    maxParticles: Math.min(base.maxParticles, limit.maxParticles),
+    rainCount: Math.min(base.rainCount, limit.rainCount),
+  };
+}
+
+export class RenderBudget {
+  private scale = 1;
+  private elapsed = 0;
+  private samples = 0;
+  private fastWindows = 0;
+  constructor(private cap: number, private resolution: number) {}
+
+  ratio(w:number,h:number) {
+    const pixels = constrained ? 640000 : touchDevice ? 1450000 : 4200000;
+    return Math.min(Math.min(devicePixelRatio || 1,this.cap)*this.resolution,Math.sqrt(pixels/(w*h))) * this.scale;
+  }
+
+  // Require sustained headroom before stepping up. Ignore background-tab gaps.
+  sample(seconds:number) {
+    if(seconds <= 0 || seconds > .5 || document.hidden) return false;
+    this.elapsed += seconds;
+    this.samples++;
+    if(this.elapsed < 1.5) return false;
+    const fps = this.samples/this.elapsed;
+    this.elapsed = this.samples = 0;
+    const old = this.scale;
+    const target = constrained ? 30 : 60;
+    if(fps < target * .8) {
+      this.scale = Math.max(.55, old - .15);
+      this.fastWindows = 0;
+    } else if(fps >= target * .96 && ++this.fastWindows >= 3) {
+      this.scale = Math.min(1, old + .08);
+      this.fastWindows = 0;
+    } else if(fps < target * .96) this.fastWindows = 0;
+    return old !== this.scale;
+  }
+}

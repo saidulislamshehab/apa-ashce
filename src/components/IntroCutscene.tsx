@@ -267,7 +267,7 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
           <div
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(1.7rem, 5vw, 3.4rem)',
+              fontSize: 'clamp(1.3rem, min(5vw, 8vh), 3.4rem)',
               fontWeight: 800,
               color: 'var(--gold)',
               textShadow: '0 3px 12px #000',
@@ -315,13 +315,13 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
           top: 0,
           left: 0,
           right: 0,
-          height: barHeight,
+          height: 'max(' + barHeight + ', calc(var(--top) + 44px))',
           background: '#000',
           zIndex: 36,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 1.25rem',
+          padding: 'var(--top) calc(var(--right) + 12px) 0 calc(var(--left) + 12px)',
           overflow: 'hidden',
         }}
       >

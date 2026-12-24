@@ -1,3 +1,4 @@
+import { constrained, touchDevice } from '../engine/GraphicsConfig';
 import * as THREE from 'three';
 import type { MissionDef, ObstacleKind } from '../../types/game';
 import { AssetLoader } from '../engine/AssetLoader';
@@ -18,6 +19,7 @@ export interface RoadHazard {
 
 interface RoadChunk {
   group: THREE.Group;
+  props: THREE.Group;
   z: number;
   hazards: RoadHazard[];
 }
@@ -59,8 +61,7 @@ export class RoadSystem {
     group.position.z = z;
     const w = this.mission.roadWidth;
 
-    const roadTex = this.assets.getRoadTexture(this.mission.theme === 'rural_shortcut').clone();
-    roadTex.needsUpdate = true;
+    const roadTex = this.assets.getRoadTexture(this.mission.theme === 'rural_shortcut');
     roadTex.repeat.set(1, 3);
     const roadMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(w, this.chunkLength),
@@ -174,7 +175,7 @@ export class RoadSystem {
     }
 
     this.scene.add(group);
-    this.chunks.push({ group, z, hazards });
+    this.chunks.push({ group, props, z, hazards });
   }
 
   private populateHazards(group: THREE.Group, chunkZ: number, out: RoadHazard[]): void {
@@ -287,6 +288,10 @@ export class RoadSystem {
   }
 
   update(playerZ: number): void {
+    // Cull decorative groups only. Hazards remain visible and active.
+    if (touchDevice || constrained) {
+      for (const chunk of this.chunks) chunk.props.visible = playerZ - chunk.z < (constrained ? 145 : 205);
+    }
     while (this.nextChunkZ > playerZ - this.chunkLength * 4.5) {
       this.spawnChunk();
     }
