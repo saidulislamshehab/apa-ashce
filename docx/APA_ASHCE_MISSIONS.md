@@ -790,3 +790,4 @@ Ask first-time players to play without coaching. Aim for them to understand each
 Implement a real working browser game, not just a mockup or landing page. Do not commit, push or deploy without the project owner's explicit permission.
 
 **Final design direction:** A funny, original Bangladesh-inspired 2D arcade game with a fictional border storyline, one polished upward-running mission, four easy tapping challenges, expressive cartoon character reactions, and a harmless comedic ending.
+haha
