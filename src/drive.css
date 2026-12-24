@@ -514,3 +514,104 @@ section.target {
   .viewport[data-touch] .hud section.target {min-width:0;width:26%}
 }
 .story .skip {min-height: 40px}
+
+/* Full portrait-mode gameplay layout for Android phones, iPhones, Android tablets & iPads */
+.viewport {
+  height: 100dvh;
+  width: 100%;
+}
+.viewport[data-orientation='portrait'] .hud,
+.viewport[data-orientation='portrait'] .mobile-controls {
+  --space: clamp(8px, 2.2vw, 18px);
+  --size: clamp(50px, 14vw, 68px);
+  font-size: clamp(12px, 3vw, 16px);
+}
+.viewport[data-orientation='portrait'] .hud-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'score right'
+    'target target';
+  gap: 6px 8px;
+  align-items: start;
+}
+.viewport[data-orientation='portrait'] .hud .score {
+  grid-area: score;
+  min-width: 0;
+}
+.viewport[data-orientation='portrait'] .hud .right-top {
+  grid-area: right;
+}
+.viewport[data-orientation='portrait'] .hud section.target {
+  grid-area: target;
+  position: static;
+  transform: none;
+  width: 100%;
+  min-width: 0;
+  padding: 0.38em 0.65em;
+}
+.viewport[data-orientation='portrait'] .hud .target-list {
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 4px 10px;
+}
+.viewport[data-orientation='portrait'] .hud .map {
+  width: 3.4em;
+  height: 4.1em;
+}
+.viewport[data-orientation='portrait'] .hud .notice,
+.viewport[data-orientation='portrait'] .hud .radio {
+  top: calc(var(--t) + 9.2em);
+  bottom: auto;
+  max-width: 82%;
+  font-size: 13px;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls {
+  align-items: flex-end;
+  padding: 0 var(--r) calc(var(--b) + env(safe-area-inset-bottom, 0px)) var(--l);
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:first-child {
+  display: grid;
+  grid-template-columns: repeat(2, var(--size));
+  gap: 8px;
+  align-items: end;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:first-child button:last-child {
+  grid-column: 1 / span 2;
+  width: calc(var(--size) * 1.1);
+  height: clamp(36px, 9vw, 44px);
+  font-size: 13px;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(2, var(--size));
+  gap: 8px;
+  align-items: end;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child button:nth-child(1),
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child button:nth-child(2) {
+  height: clamp(40px, 10.5vw, 50px);
+  font-size: 13px;
+}
+.viewport[data-orientation='portrait'][data-touch] .hud-bottom {
+  bottom: calc(var(--b) + env(safe-area-inset-bottom, 0px) + var(--size) * 1.9 + 14px);
+  gap: 8px;
+}
+.viewport[data-orientation='portrait'] .hud section {
+  min-width: 0;
+  padding: 0.38em 0.55em;
+}
+.viewport[data-orientation='portrait'] .hud .speed b {
+  font-size: 1.55em;
+}
+.viewport[data-orientation='portrait'] .hud .score strong {
+  font-size: 1.35em;
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  /* Tablets / iPads in portrait get slightly larger comfortable controls */
+  .viewport[data-orientation='portrait'] .mobile-controls {
+    --size: clamp(64px, 10vw, 84px);
+  }
+  .viewport[data-orientation='portrait'] .hud .target-list {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}

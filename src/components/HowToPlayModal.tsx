@@ -24,8 +24,8 @@ export function HowToPlayModal() {
           </p>
           <p>
             {bn
-              ? 'মোবাইলে ফোন ঘুরিয়ে গ্যাস ধরে তীর চাপুন।'
-              : 'On mobile, rotate to landscape. Hold GAS and use the arrows or enable tilt steering.'}
+              ? 'মোবাইলে পোর্ট্রেট ও ল্যান্ডস্কেপ দুই মোডেই খেলা যাবে। বাঁয়ে তীর, ডানে গ্যাস ও ব্রেক।'
+              : 'Play in either portrait or landscape mode on mobile. Steer on the bottom-left, gas/brake/nitro on the bottom-right.'}
           </p>
         </section>
         <section>

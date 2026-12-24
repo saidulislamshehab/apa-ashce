@@ -269,6 +269,7 @@ export class GameEngine {
     );
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
     window.addEventListener('touchend', this.unlockAudio);
     window.addEventListener('keydown', this.unlockAudio);
     window.visualViewport?.addEventListener('resize', this.handleResize);
@@ -664,19 +665,22 @@ export class GameEngine {
       this.audio.triggerDialogue('low_time');
     }
 
-    // Dynamic elevated third-person chase camera
-    const targetFov = 60 + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 14 + (isBoosting ? 8 : 0);
+    // Dynamic elevated third-person chase camera adapted for BOTH landscape & portrait aspects!
+    const aspect = this.camera.aspect || 1;
+    const portraitFactor = THREE.MathUtils.clamp((1.05 - aspect) / 0.55, 0, 1);
+    const baseFov = 60 + portraitFactor * 18;
+    const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 12 + (isBoosting ? 7 : 0);
     this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 6);
     this.camera.updateProjectionMatrix();
 
     const shake = this.params.settings.cameraShake ? this.camShake : 0;
     const shakeX = (Math.random() - 0.5) * shake * 1.4;
     const shakeY = (Math.random() - 0.5) * shake * 1.1;
-    const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * 0.72, dt * 6.5) + shakeX;
-    const desiredCamY = 7.4 + (isBoosting ? -0.35 : 0) + shakeY;
-    const desiredCamZ = this.playerZ + 12.8 + (isBoosting ? 1.4 : 0);
+    const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * (0.72 - portraitFactor * 0.16), dt * 6.5) + shakeX;
+    const desiredCamY = 7.4 + portraitFactor * 3.0 + (isBoosting ? -0.35 : 0) + shakeY;
+    const desiredCamZ = this.playerZ + 12.8 + portraitFactor * 5.2 + (isBoosting ? 1.4 : 0);
     this.camera.position.set(desiredCamX, desiredCamY, desiredCamZ);
-    this.camera.lookAt(this.playerX * 0.45, 1.4, this.playerZ - 18);
+    this.camera.lookAt(this.playerX * 0.4, 1.2 + portraitFactor * 0.6, this.playerZ - (18 + portraitFactor * 10));
 
     // End conditions
     if (this.playerHp <= 0) {
@@ -1071,6 +1075,7 @@ export class GameEngine {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
     window.visualViewport?.removeEventListener('resize', this.handleResize);
     window.removeEventListener('touchend', this.unlockAudio);
     window.removeEventListener('keydown', this.unlockAudio);
