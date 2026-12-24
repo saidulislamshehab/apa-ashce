@@ -29,6 +29,7 @@ export class Mission1Scene extends BaseScene {
     this.speechTimer = null;
     this.countdownEvent = null;
     this.respawnTimer = null;
+    this.targetExpiryTimer = null;
     this.elapsedTime = 0;
 
     // Gameplay state
@@ -166,6 +167,10 @@ export class Mission1Scene extends BaseScene {
       this.respawnTimer.remove(false);
       this.respawnTimer = null;
     }
+    if (this.targetExpiryTimer) {
+      this.targetExpiryTimer.remove(false);
+      this.targetExpiryTimer = null;
+    }
   }
 
   restartMission() {
@@ -198,6 +203,10 @@ export class Mission1Scene extends BaseScene {
   }
 
   destroyActiveTarget() {
+    if (this.targetExpiryTimer) {
+      this.targetExpiryTimer.remove(false);
+      this.targetExpiryTimer = null;
+    }
     if (this.targetPulseTween) {
       this.targetPulseTween.stop();
       this.targetPulseTween = null;
@@ -289,6 +298,26 @@ export class Mission1Scene extends BaseScene {
       this.handleBinocularCollected(x, y);
     });
 
+    // GDD 4.3: Uncollected target gently fades after ~1.6s with no penalty, then respawns
+    this.targetExpiryTimer = this.time.delayedCall(MISSION_1_CONFIG.targetLifetimeMs, () => {
+      if (tapped || this.status !== 'playing') return;
+      tapped = true;
+      this.tweens.add({
+        targets: target,
+        alpha: 0,
+        scale: 0.5,
+        duration: 180,
+        onComplete: () => {
+          if (this.status === 'playing') {
+            this.destroyActiveTarget();
+            this.respawnTimer = this.time.delayedCall(MISSION_1_CONFIG.respawnDelayMs, () => {
+              if (this.status === 'playing') this.spawnBinocular();
+            });
+          }
+        },
+      });
+    });
+
     this.activeTarget = target;
   }
 
@@ -303,8 +332,13 @@ export class Mission1Scene extends BaseScene {
     // Collection visual burst + floating +100 text
     this.spawnCollectEffect(x, y);
 
-    // Trigger funny character reaction
-    const quip = MISSION_1_CONFIG.quips[(this.collected - 1) % MISSION_1_CONFIG.quips.length];
+    // Trigger funny character reaction (GDD 4.5 Bangla dialogues)
+    const quip =
+      this.collected === 1
+        ? MISSION_1_CONFIG.quips.first
+        : this.collected >= 3 && this.collected < MISSION_1_CONFIG.targetCount
+        ? MISSION_1_CONFIG.quips.mid
+        : MISSION_1_CONFIG.quips.first;
     this.showSpeechBubble(
       this.player.x + 26,
       this.player.y - this.player.displayHeight * 0.98,
@@ -398,13 +432,17 @@ export class Mission1Scene extends BaseScene {
     this.clearGameplayTimers();
     this.destroyActiveTarget();
 
-    // Small time bonus to reward quick observation
-    const timeBonus = Math.max(0, this.timeLeft) * 20;
-    this.score += timeBonus;
+    // GDD 4.5: Commit exactly 100 points on mission success
+    this.score = MISSION_1_CONFIG.maxScore;
 
     const saved = recordMissionComplete(MISSION_1_CONFIG.id, this.score);
     AudioManager.playMeme('win', { volume: 0.9 });
     AudioManager.speak('সাবাশ মামা!', { cooldownMs: 900 });
+    this.showSpeechBubble(
+      this.player.x + 26,
+      this.player.y - this.player.displayHeight * 0.98,
+      MISSION_1_CONFIG.quips.success
+    );
 
     if (this.playerAnim) {
       this.playerAnim.play('celebration', { showConfetti: true });
@@ -434,7 +472,7 @@ export class Mission1Scene extends BaseScene {
     }
 
     this.emitMissionState({
-      timeBonus,
+      timeBonus: 0,
       highScore: saved.highScore,
     });
   }

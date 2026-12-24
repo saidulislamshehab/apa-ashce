@@ -31,6 +31,7 @@ export class Mission5Scene extends BaseScene {
     this.speechTimer = null;
     this.countdownEvent = null;
     this.transitionTimer = null;
+    this.holdEvent = null;
     this.spaceKey = null;
 
     // Layout metrics
@@ -159,7 +160,26 @@ export class Mission5Scene extends BaseScene {
 
     const hit = this.add.circle(0, 0, 86, 0xffffff, 0.001);
     hit.setInteractive({ useHandCursor: true });
-    hit.on('pointerdown', () => this.handleActionTap());
+    hit.on('pointerdown', () => {
+      this.handleActionTap();
+      // GDD 8.4: Optional hold-to-fill accessibility (~650ms per segment while held)
+      if (this.holdEvent) this.holdEvent.remove(false);
+      this.holdEvent = this.time.addEvent({
+        delay: 650,
+        loop: true,
+        callback: () => {
+          if (this.status === 'playing') this.handleActionTap();
+        },
+      });
+    });
+    const stopHold = () => {
+      if (this.holdEvent) {
+        this.holdEvent.remove(false);
+        this.holdEvent = null;
+      }
+    };
+    hit.on('pointerup', stopHold);
+    hit.on('pointerout', stopHold);
 
     c.add([this.tapRing, shadow, body, shine, label, hit]);
 
@@ -221,14 +241,18 @@ export class Mission5Scene extends BaseScene {
       this.speechTimer.remove(false);
       this.speechTimer = null;
     }
+    if (this.holdEvent) {
+      this.holdEvent.remove(false);
+      this.holdEvent = null;
+    }
   }
 
   handleActionTap() {
     if (this.status !== 'playing') return;
 
     playPop();
-    this.collected += 1;
-    this.score += MISSION_5_CONFIG.pointsPerTap;
+    this.collected = Math.min(MISSION_5_CONFIG.targetCount, this.collected + 1);
+    this.score = Math.floor((this.collected * MISSION_5_CONFIG.maxScore) / MISSION_5_CONFIG.targetCount);
 
     // Juicy button bounce squash
     const baseScale = this.tapButton.getData('baseScale') || 1;
@@ -265,17 +289,12 @@ export class Mission5Scene extends BaseScene {
     // Update animated progress meter
     this.drawMeter();
 
-    // Humorous reactions at milestones
-    if (this.collected === 4 && this.milestone < 1) {
+    // Humorous reactions at milestones (GDD 8.5)
+    if (this.collected === 6 && this.milestone < 1) {
       this.milestone = 1;
       playWhistle();
-      this.showDialogue(MISSION_5_CONFIG.dialogues.mid, this.player, '#ffe066', 1200);
+      this.showDialogue(MISSION_5_CONFIG.dialogues.mid, this.player, '#ffe066', 1300);
       this.playerAnim.play('jump', { height: 48, duration: 260, onComplete: () => this.status === 'playing' && this.playerAnim.play('idle') });
-    } else if (this.collected === 8 && this.milestone < 2) {
-      this.milestone = 2;
-      playWhistle();
-      this.showDialogue(MISSION_5_CONFIG.dialogues.almost, this.mama, '#d8f3dc', 1300);
-      this.mamaAnim.play('jump', { height: 50, duration: 260, onComplete: () => this.status === 'playing' && this.mamaAnim.play('idle') });
     }
 
     if (this.collected >= MISSION_5_CONFIG.targetCount) {
@@ -307,8 +326,8 @@ export class Mission5Scene extends BaseScene {
     this.status = 'won';
     this.clearTimers();
 
-    const timeBonus = Math.max(0, this.timeLeft) * 25;
-    this.score += timeBonus;
+    // GDD 8.5: Commit exactly 100 points on mission success
+    this.score = MISSION_5_CONFIG.maxScore;
     const saved = recordMissionComplete(MISSION_5_CONFIG.id, this.score);
 
     AudioManager.playMeme('win', { volume: 0.92 });
@@ -318,7 +337,7 @@ export class Mission5Scene extends BaseScene {
     this.tapButton.setAlpha(0.45);
 
     this.emitMissionState({
-      timeBonus,
+      timeBonus: 0,
       highScore: saved.highScore,
       transitioningToEnding: true,
     });

@@ -93,6 +93,40 @@
   font-variant-numeric: tabular-nums;
 }
 
+.victory-stat-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 6px 14px;
+}
+
+.victory-breakdown {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fefae0;
+  border: 2.5px solid #1b1b1b;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.victory-breakdown li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.victory-breakdown strong {
+  color: #006a4e;
+  font-variant-numeric: tabular-nums;
+}
+
 .victory-actions {
   display: flex;
   flex-direction: column;

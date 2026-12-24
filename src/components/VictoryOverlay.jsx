@@ -1,31 +1,33 @@
 import { useState } from 'react';
 import './VictoryOverlay.css';
 
-const SHARE_MESSAGE = 'আমি APA ASHCE! গেমের সব মিশন শেষ করেছি! আপনি পারবেন তো?';
-
-function formatTime(seconds) {
-  const safe = Math.max(0, Math.floor(seconds || 0));
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${mins}:${String(secs).padStart(2, '0')}`;
-}
+const MISSION_LABELS = [
+  { id: 'mission-1', label: 'মিশন ১: আপা আসছে!' },
+  { id: 'mission-2', label: 'মিশন ২: দৌড়াও মামা!' },
+  { id: 'mission-3', label: 'মিশন ৩: কাগজ দেখান!' },
+  { id: 'mission-4', label: 'মিশন ৪: গেটের গণ্ডগোল' },
+  { id: 'mission-5', label: 'মিশন ৫: কামব্যাক ক্যানসেল!' },
+];
 
 export function VictoryOverlay({
   totalScore = 0,
   highScore = 0,
   completedMissions = 5,
-  totalTimeSeconds = 0,
+  missionScores = {},
   onReplay,
   onReturnMenu,
 }) {
   const [shareFeedback, setShareFeedback] = useState(null);
+  const safeTotal = Math.min(500, Math.max(0, totalScore));
+  const safeBest = Math.min(500, Math.max(safeTotal, highScore));
 
   const handleShare = async () => {
-    const shareText = `${SHARE_MESSAGE} (মোট স্কোর: ${totalScore})`;
+    const gameUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const shareText = `আমি APA ASHCE! গেমের ৫টি মিশন শেষ করেছি! আমার স্কোর: ${safeTotal}/500। আপনি পারবেন তো? ${gameUrl}`;
     const shareData = {
       title: 'APA ASHCE! | আপা আসছে!',
       text: shareText,
-      url: typeof window !== 'undefined' ? window.location.href : undefined,
+      url: gameUrl || undefined,
     };
 
     try {
@@ -34,18 +36,17 @@ export function VictoryOverlay({
         setShareFeedback('শেয়ার হয়েছে!');
       } else if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareText);
-        setShareFeedback('লিংক কপি হয়েছে!');
+        setShareFeedback('কপি হয়েছে!');
       } else {
-        setShareFeedback('কপি করুন: ' + shareText);
+        setShareFeedback('কপি করা যায়নি');
       }
     } catch (err) {
-      // User canceled share sheet or clipboard denied; try gentle fallback.
       if (err?.name !== 'AbortError' && navigator.clipboard?.writeText) {
         try {
           await navigator.clipboard.writeText(shareText);
-          setShareFeedback('লিংক কপি হয়েছে!');
+          setShareFeedback('কপি হয়েছে!');
         } catch {
-          setShareFeedback('শেয়ার করতে আবার চেষ্টা করুন');
+          setShareFeedback('আবার চেষ্টা করুন');
         }
       }
     }
@@ -65,37 +66,38 @@ export function VictoryOverlay({
         <div className="victory-stats">
           <div className="victory-stat">
             <span className="victory-stat-label">মোট স্কোর</span>
-            <span className="victory-stat-value">{totalScore}</span>
+            <span className="victory-stat-value">{safeTotal}/500</span>
           </div>
           <div className="victory-stat">
             <span className="victory-stat-label">সেরা স্কোর</span>
-            <span className="victory-stat-value">{Math.max(highScore, totalScore)}</span>
+            <span className="victory-stat-value">{safeBest}/500</span>
           </div>
-          <div className="victory-stat">
-            <span className="victory-stat-label">মিশন সম্পন্ন</span>
+          <div className="victory-stat victory-stat-wide">
+            <span className="victory-stat-label">সম্পন্ন মিশন</span>
             <span className="victory-stat-value">{completedMissions}/5</span>
-          </div>
-          <div className="victory-stat">
-            <span className="victory-stat-label">মোট সময়</span>
-            <span className="victory-stat-value">{formatTime(totalTimeSeconds)}</span>
           </div>
         </div>
 
+        <ul className="victory-breakdown" aria-label="Per-mission score breakdown">
+          {MISSION_LABELS.map((m) => (
+            <li key={m.id}>
+              <span>{m.label}</span>
+              <strong>{missionScores[m.id] ?? 0}</strong>
+            </li>
+          ))}
+        </ul>
+
         <div className="victory-actions">
           <button type="button" className="arcade-btn btn-primary" onClick={handleShare}>
-            <span>{shareFeedback || 'স্কোর শেয়ার করুন'}</span>
+            <span>{shareFeedback || 'বন্ধুদের চ্যালেঞ্জ করুন'}</span>
           </button>
           <button type="button" className="arcade-btn btn-secondary" onClick={onReplay}>
             <span>আবার খেলুন</span>
           </button>
           <button type="button" className="victory-menu-btn" onClick={onReturnMenu}>
-            ← মেনুতে ফিরুন
+            ← মূল মেনু
           </button>
         </div>
-
-        <p className="victory-disclaimer">
-          কাল্পনিক চরিত্র ও ব্যঙ্গধর্মী বিনোদনমূলক গেম — ধন্যবাদ খেলার জন্য!
-        </p>
       </div>
     </div>
   );

@@ -490,12 +490,13 @@ export class Mission2Scene extends BaseScene {
   handleMissionWin() {
     this.status = 'won';
     this.clearTimers();
-    this.score += this.lives * 100;
+    // GDD 5.7: 60 + floor(remaining hearts * 40 / 3) => 3:100, 2:86, 1:73
+    this.score = 60 + Math.floor((this.lives * 40) / 3);
     const saved = recordMissionComplete(MISSION_2_CONFIG.id, this.score);
 
     AudioManager.playMeme('win', { volume: 0.9 });
     AudioManager.speak('সাবাশ মামা!', { cooldownMs: 900 });
-    this.showDialogue(MISSION_2_CONFIG.dialogues.cheer, '#ffe066', 2400);
+    this.showDialogue(MISSION_2_CONFIG.dialogues.success, '#ffe066', 2400);
 
     // Confetti shower
     const colors = [0xffe066, 0xe63946, 0x00a878, 0xffffff, 0x4cc9f0];
@@ -519,7 +520,7 @@ export class Mission2Scene extends BaseScene {
     }
 
     this.emitMissionState({
-      timeBonus: this.lives * 100,
+      timeBonus: 0,
       highScore: saved.highScore,
     });
   }
@@ -687,7 +688,11 @@ export class Mission2Scene extends BaseScene {
         playPop();
         if (this.clearedCount % 3 === 0) {
           AudioManager.playSfx('rickshaw-bell', { volume: 0.35, cooldownMs: 650 });
-          this.showDialogue(MISSION_2_CONFIG.dialogues.cheer, '#ffe066', 1000);
+          this.showDialogue(
+            this.lives === 1 ? MISSION_2_CONFIG.dialogues.lowLife : MISSION_2_CONFIG.dialogues.start,
+            '#ffe066',
+            1000
+          );
         }
         this.emitMissionState();
       }

@@ -80,12 +80,19 @@ export class EndingScene extends BaseScene {
     const vAnim = new CharacterAnimator(this, this.villager);
     this.animators.push(pAnim, mAnim, vAnim);
 
-    // Allow Victory Screen buttons to transition cleanly out of EndingScene
+    // Allow Victory Screen buttons & Skip button to transition cleanly out of EndingScene
     const onReturnMenu = () => this.transitionTo(SCENE_KEYS.MENU);
+    const onSkipEnding = () => {
+      this.timers.forEach((t) => t && t.remove(false));
+      this.timers = [];
+      EventBus.emit(EVENTS.ENDING_COMPLETE);
+    };
     EventBus.on(EVENTS.RETURN_TO_MENU, onReturnMenu);
+    EventBus.on(EVENTS.ENDING_SKIP, onSkipEnding);
 
     this.registerCleanup(() => {
       EventBus.off(EVENTS.RETURN_TO_MENU, onReturnMenu);
+      EventBus.off(EVENTS.ENDING_SKIP, onSkipEnding);
       this.timers.forEach((t) => t && t.remove(false));
       this.timers = [];
       this.animators.forEach((a) => a.destroy());

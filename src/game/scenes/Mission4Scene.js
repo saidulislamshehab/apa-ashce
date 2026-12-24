@@ -336,14 +336,16 @@ export class Mission4Scene extends BaseScene {
       // CORRECT TAP!
       playPop();
       this.collected += 1;
-      this.score += MISSION_4_CONFIG.pointsPerTap;
+      this.score = Math.floor((this.collected * MISSION_4_CONFIG.maxScore) / MISSION_4_CONFIG.targetCount);
       this.drawProgressMeter();
       this.spawnTapBurst(btn.container.x, btn.container.y, btn.def.lit);
 
-      if (this.collected >= 5 && !this.saidAlmost && this.collected < MISSION_4_CONFIG.targetCount) {
+      if (this.collected === 6 && !this.saidAlmost && this.collected < MISSION_4_CONFIG.targetCount) {
         this.saidAlmost = true;
         playWhistle();
         this.showDialogue(MISSION_4_CONFIG.dialogues.almost, this.player, '#ffe066', 1400);
+      } else if (this.collected < MISSION_4_CONFIG.targetCount) {
+        this.showDialogue(MISSION_4_CONFIG.dialogues.correct, this.player, '#d8f3dc', 700);
       }
 
       if (this.collected >= MISSION_4_CONFIG.targetCount) {
@@ -385,7 +387,7 @@ export class Mission4Scene extends BaseScene {
     });
 
     const plus = this.add
-      .text(x, y - 14, `+${MISSION_4_CONFIG.pointsPerTap}`, {
+      .text(x, y - 14, '+1', {
         fontFamily: "'Baloo Da 2', system-ui, sans-serif",
         fontSize: '28px',
         fontStyle: 'bold',
@@ -452,9 +454,10 @@ export class Mission4Scene extends BaseScene {
     this.clearTimers();
     this.refreshButtonLights();
 
-    const timeBonus = Math.max(0, this.timeLeft) * 20;
-    this.score += timeBonus;
+    // GDD 7.5: Commit exactly 100 points on mission success
+    this.score = MISSION_4_CONFIG.maxScore;
     const saved = recordMissionComplete(MISSION_4_CONFIG.id, this.score);
+    this.showDialogue(MISSION_4_CONFIG.dialogues.success, this.mama, '#d8f3dc', 1600);
 
     // Stop barrier wobble and lock cleanly shut!
     if (this.barrierTween) {
@@ -473,7 +476,7 @@ export class Mission4Scene extends BaseScene {
     this.playerAnim.play('celebration', { showConfetti: true });
     this.mamaAnim.play('celebration', { showConfetti: true });
 
-    this.emitMissionState({ timeBonus, highScore: saved.highScore });
+    this.emitMissionState({ timeBonus: 0, highScore: saved.highScore });
   }
 
   handleMissionFail() {

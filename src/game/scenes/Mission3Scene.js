@@ -459,12 +459,13 @@ export class Mission3Scene extends BaseScene {
   handleMissionWin() {
     this.status = 'won';
     this.clearTimers();
-    const timeBonus = Math.max(0, this.timeLeft) * 20;
-    this.score += timeBonus;
+    // GDD 6.5: Commit exactly 100 points on mission success
+    this.score = MISSION_3_CONFIG.maxScore;
 
     const saved = recordMissionComplete(MISSION_3_CONFIG.id, this.score);
     AudioManager.playMeme('win', { volume: 0.9 });
     AudioManager.speak('সাবাশ মামা!', { cooldownMs: 900 });
+    this.showDialogue(MISSION_3_CONFIG.dialogues.success, this.mama, '#d8f3dc', 1800);
 
     if (this.mamaAnim) this.mamaAnim.play('celebration', { showConfetti: true });
     if (this.apaAnim) this.apaAnim.play('fail');
@@ -490,7 +491,7 @@ export class Mission3Scene extends BaseScene {
       });
     }
 
-    this.emitMissionState({ timeBonus, highScore: saved.highScore });
+    this.emitMissionState({ timeBonus: 0, highScore: saved.highScore });
   }
 
   handleMissionFail() {

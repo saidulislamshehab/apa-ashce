@@ -7,6 +7,11 @@ export function MissionHudOverlay({
   highScore = 0,
   muted = false,
   paused = false,
+  introPhase = 'playing', // 'intro' | 'countdown' | 'playing'
+  countdownValue = null,
+  missionMeta = null,
+  retryCount = 0,
+  onStartMissionPlay,
   onToggleSound,
   onTogglePause,
   onRetry,
@@ -166,8 +171,45 @@ export function MissionHudOverlay({
         </div>
       )}
 
+      {/* GDD Sec 2.3: Mission Intro Card */}
+      {introPhase === 'intro' && missionMeta && (
+        <div className="modal-backdrop" role="presentation">
+          <div className="comic-modal mission-result-modal" role="dialog" aria-modal="true">
+            <div className="modal-ribbon">মিশন {missionMeta.number}/5</div>
+            <h2 className="modal-title">{missionMeta.shortTitle}</h2>
+            <p className="modal-copy">{missionMeta.instruction}</p>
+            <p className="modal-copy-sub">{missionMeta.objective}</p>
+            <button
+              type="button"
+              className="arcade-btn btn-primary modal-close-btn"
+              onClick={onStartMissionPlay}
+            >
+              <span>শুরু করুন</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* GDD Sec 2.3: 3 → 2 → 1 → শুরু! Countdown */}
+      {introPhase === 'countdown' && countdownValue && (
+        <div className="modal-backdrop" role="status" aria-live="assertive">
+          <div
+            style={{
+              fontSize: '5.5rem',
+              fontWeight: 900,
+              color: '#ffe066',
+              WebkitTextStroke: '5px #1b1b1b',
+              textShadow: '0 8px 0 #d62828',
+              animation: 'popIn 0.2s cubic-bezier(0.22, 1.5, 0.36, 1)',
+            }}
+          >
+            {countdownValue}
+          </div>
+        </div>
+      )}
+
       {/* Instruction Ribbon during gameplay */}
-      {status === 'playing' && (
+      {introPhase === 'playing' && status === 'playing' && (
         <div className="mission-instruction-wrap">
           <div className="mission-instruction" role="status" aria-live="polite">
             {instruction}
@@ -214,12 +256,8 @@ export function MissionHudOverlay({
               >
                 <span>
                   {isMission4
-                    ? 'মিশন ৫ খেলুন →'
-                    : isMission3
-                    ? 'মিশন ৪ খেলুন →'
-                    : isMission2
-                    ? 'মিশন ৩ খেলুন →'
-                    : 'মিশন ২ খেলুন →'}
+                    ? 'শেষ মিশন →'
+                    : 'পরের মিশন →'}
                 </span>
               </button>
               <button
@@ -280,8 +318,13 @@ export function MissionHudOverlay({
                 className="arcade-btn btn-secondary"
                 onClick={onReturnMenu}
               >
-                <span>মেনুতে ফিরুন</span>
+                <span>মূল মেনু</span>
               </button>
+              {retryCount >= 2 && (
+                <p className="modal-copy-sub" style={{ marginTop: 4, marginBottom: 0 }}>
+                  টিপস: ধীরে ও শান্তভাবে ট্যাপ করুন মামা — আপনি পারবেন!
+                </p>
+              )}
             </div>
           </div>
         </div>

@@ -1,14 +1,21 @@
 export const MISSION_3_CONFIG = Object.freeze({
   id: 'mission-3',
+  number: 3,
   name: 'মিশন ৩: কাগজ দেখান!',
-  instruction: 'একই রঙের ও চিহ্নের কার্ডে ট্যাপ করুন!',
+  shortTitle: 'কাগজ দেখান!',
+  instruction: 'একই রং আর চিহ্নের কার্ডে ট্যাপ করুন!',
+  objective: '১৫ সেকেন্ডে ৫টি কার্ড মিলিয়ে দিন',
   targetCount: 5,
   durationSeconds: 15,
-  pointsPerMatch: 100,
+  assistedDurationSeconds: 25,
+  pointsPerMatch: 20,
+  maxScore: 100,
   dialogues: {
     start: 'কাগজ কই?',
-    wrong: 'এইটা আবার কী!',
+    wrong: 'এইটা আবার কী কাগজ!',
     correct: 'মামা, মিলছে!',
+    success: 'কাগজের খেলা শেষ!',
+    fail: 'কাগজে গণ্ডগোল! আবার চেষ্টা করেন!',
   },
   palette: [
     { id: 'red', hex: '#e63946', bg: '#ffe3e3' },
@@ -19,10 +26,9 @@ export const MISSION_3_CONFIG = Object.freeze({
   ],
   symbols: [
     { id: 'star', glyph: '★' },
+    { id: 'circle', glyph: '●' },
+    { id: 'triangle', glyph: '▲' },
     { id: 'heart', glyph: '♥' },
-    { id: 'sun', glyph: '☀' },
-    { id: 'umbrella', glyph: '☂' },
-    { id: 'note', glyph: '♪' },
-    { id: 'flower', glyph: '✿' },
+    { id: 'leaf', glyph: '✿' },
   ],
 });
