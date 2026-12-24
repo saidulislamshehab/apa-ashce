@@ -1,53 +1,51 @@
-import { ArrowLeft } from 'lucide-react';
-import { useGameStore } from '../store/useGameStore';
-import { LOCALES } from '../data/locales';
-
+import { Panel, useLanguage } from './UI';
+import { POWERUP_MAP } from '../data/powerups';
 export function HowToPlayModal() {
-  const { settings, setScreen } = useGameStore();
-  const t = LOCALES[settings.language];
-  const isBn = settings.language === 'bn';
-
+  const { bn, t } = useLanguage();
+  const keys = ['W / ↑', 'S / ↓', 'A D / ← →', 'Space', 'Shift', 'H', 'Esc'];
+  const actions = bn
+    ? ['গতি বাড়ান', 'ব্রেক / রিভার্স', 'বাঁয়ে / ডানে', 'ড্রিফট', 'নাইট্রো', 'হর্ন', 'বিরতি']
+    : ['Accelerate', 'Brake / reverse', 'Steer', 'Drift', 'Nitro', 'Horn', 'Pause'];
   return (
-    <div className="overlay-screen">
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 680, maxHeight: '88vh', padding: '1.4rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <button className="btn" onClick={() => setScreen('menu')}>
-            <ArrowLeft size={16} />
-            {t.back}
-          </button>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 800 }}>{t.howToPlay}</h2>
-          <div style={{ width: 65 }} />
-        </div>
-
-        <div className="scroll-y" style={{ display: 'grid', gap: '0.75rem', fontSize: '0.9rem', color: '#e2e8f0' }}>
-          <div className="hud-card" style={{ padding: '0.9rem' }}>
-            <h3 style={{ color: '#fde047', marginBottom: 6 }}>{isBn ? 'কন্ট্রোল (ডেস্কটপ)' : 'Desktop Controls'}</h3>
-            <p><strong>W / ↑</strong> — Accelerate &nbsp;|&nbsp; <strong>S / ↓</strong> — Brake / Reverse</p>
-            <p><strong>A / D or ← / →</strong> — Steer Left / Right</p>
-            <p><strong>Space</strong> — Handbrake / Drift (builds Nitro & Score Multiplier!)</p>
-            <p><strong>Shift</strong> — Nitro Boost &nbsp;|&nbsp; <strong>H</strong> — Horn &nbsp;|&nbsp; <strong>Esc</strong> — Pause</p>
-          </div>
-
-          <div className="hud-card" style={{ padding: '0.9rem' }}>
-            <h3 style={{ color: '#86efac', marginBottom: 6 }}>{isBn ? 'জয়ের কৌশল' : 'How to Win'}</h3>
-            <p>
-              {isBn
-                ? 'ভুয়া গাড়ি (Decoy) এড়িয়ে আসল VIP গাড়িতে সঠিকভাবে ধাক্কা দিন। ড্রিফট ও নিয়ার-মিস করলে কম্বো এবং নাইট্রো বাড়ে!'
-                : 'Spot the real getaway SUV (look for the golden antenna & red target ring) and disable it with clean high-speed contact before time runs out!'}
-            </p>
-            <p style={{ marginTop: 6, color: '#fda4af' }}>
-              {isBn
-                ? 'সাবধান: সাধারণ ট্রাফিক বা ভুয়া গাড়িতে ধাক্কা দিলে হেলথ ও স্কোর কমে যাবে।'
-                : 'Randomly crashing into buses, CNGs, rickshaws, or decoys destroys your HP and drops your score!'}
-            </p>
-          </div>
-
-          <div className="hud-card" style={{ padding: '0.9rem' }}>
-            <h3 style={{ color: '#38bdf8', marginBottom: 6 }}>{isBn ? 'পাওয়ার-আপ' : 'Power-Ups'}</h3>
-            <p>Nitro Boost • Emergency Repair • Temporary Shield • Super Traction • Route Scanner • Decoy Detector</p>
-          </div>
-        </div>
+    <Panel title={t.howToPlay}>
+      <div className="cards guide">
+        <section>
+          <h3>{bn ? 'লক্ষ্য' : 'The chase'}</h3>
+          <p>
+            {bn
+              ? 'লাল রিং আর সোনালি অ্যান্টেনা দেখে আসল গাড়িতে ধাক্কা দিন। সময় শেষ হওয়ার আগেই থামান।'
+              : 'Find the SUV with a golden antenna and red ring. Ram it at speed to wear down its armor before time runs out.'}
+          </p>
+          <p>
+            {bn
+              ? 'ভুয়া গাড়ি ও সাধারণ যানবাহন এড়িয়ে চলুন।'
+              : 'Avoid decoys and traffic to protect your car and score. Drift and make near misses to refill nitro.'}
+          </p>
+          <p>
+            {bn
+              ? 'মোবাইলে ফোন ঘুরিয়ে গ্যাস ধরে তীর চাপুন।'
+              : 'On mobile, rotate to landscape. Hold GAS and use the arrows or enable tilt steering.'}
+          </p>
+        </section>
+        <section>
+          <h3>{bn ? 'কন্ট্রোল' : 'Controls'}</h3>
+          {keys.map((k, i) => (
+            <div className="pair" key={k}>
+              <span>{actions[i]}</span>
+              <kbd>{k}</kbd>
+            </div>
+          ))}
+        </section>
+        <section>
+          <h3>{bn ? 'পাওয়ার-আপ' : 'Power-ups'}</h3>
+          {Object.values(POWERUP_MAP).map((p) => (
+            <div className="power" key={p.type}>
+              <i style={{ background: p.color }} />
+              {bn ? p.nameBn : p.nameEn}
+            </div>
+          ))}
+        </section>
       </div>
-    </div>
+    </Panel>
   );
 }

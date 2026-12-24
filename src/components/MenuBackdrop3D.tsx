@@ -1,142 +1,176 @@
 import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
+import { useGameStore } from '../store/useGameStore';
+import { checkWebGL } from './Renderer';
 
-/**
- * Lightweight animated 3D Dhaka twilight highway backdrop for the Main Menu.
- */
-export function MenuBackdrop3D() {
+export function MenuBackdrop3D({ fail }: { fail: (reason: unknown) => void }) {
   const ref = useRef<HTMLDivElement>(null);
-
+  const vehicle = useGameStore((s) => s.selectedVehicleId);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x071510);
-    scene.fog = new THREE.FogExp2(0x071510, 0.022);
-
-    const camera = new THREE.PerspectiveCamera(58, el.clientWidth / el.clientHeight, 0.5, 160);
-    camera.position.set(0, 5.2, 16);
-    camera.lookAt(0, 1.5, -35);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-    renderer.setSize(el.clientWidth, el.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    el.appendChild(renderer.domElement);
-
-    const hemi = new THREE.HemisphereLight(0x34d399, 0x052e16, 0.9);
-    const dir = new THREE.DirectionalLight(0xfde047, 1.1);
-    dir.position.set(12, 24, 15);
-    scene.add(hemi, dir);
-
-    // Highway strip
-    const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(18, 220),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
-    );
-    road.rotation.x = -Math.PI / 2;
-    road.position.z = -70;
-    scene.add(road);
-
-    // Animated lane dashes
-    const dashes: THREE.Mesh[] = [];
-    const dashGeo = new THREE.BoxGeometry(0.32, 0.06, 4.2);
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-    for (let i = 0; i < 16; i++) {
-      const m = new THREE.Mesh(dashGeo, dashMat);
-      m.position.set(0, 0.03, 12 - i * 11);
-      scene.add(m);
-      dashes.push(m);
-    }
-
-    // Stylized silhouette skyline
-    const towers: THREE.Mesh[] = [];
-    for (let i = 0; i < 24; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const h = 8 + (i % 5) * 5;
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, h, 5.5),
-        new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0x0f2920 : 0x172554, roughness: 0.85 })
-      );
-      box.position.set(side * (14 + (i % 3) * 5), h / 2, 10 - i * 6.5);
-      scene.add(box);
-      towers.push(box);
-    }
-
-    // Red-and-green taillight / street glow orbs
-    const lights: THREE.Mesh[] = [];
-    const rMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
-    const gMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-    for (let i = 0; i < 14; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), i % 2 === 0 ? rMat : gMat);
-      lamp.position.set(side * 9.8, 5.6, 10 - i * 12);
-      scene.add(lamp);
-      lights.push(lamp);
-    }
-
-    // Hero getaway SUV cruising smoothly in distance
-    const hero = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(2.3, 1.0, 4.6),
-      new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.75, roughness: 0.25 })
-    );
-    body.position.y = 0.85;
-    const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(2.0, 0.75, 2.8),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.2 })
-    );
-    cabin.position.set(0, 1.65, 0.1);
-    const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.2, 0.12), rMat);
-    tailL.position.set(-0.78, 0.9, 2.32);
-    const tailR = tailL.clone();
-    tailR.position.x = 0.78;
-    hero.add(body, cabin, tailL, tailR);
-    hero.position.set(-2.5, 0, -14);
-    scene.add(hero);
-
-    let raf = 0;
-    const start = performance.now();
-
-    const onResize = () => {
-      if (!el) return;
-      camera.aspect = el.clientWidth / el.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(el.clientWidth, el.clientHeight);
-    };
-    window.addEventListener('resize', onResize);
-
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      const t = (now - start) / 1000;
-      const spd = 28;
-      for (const d of dashes) {
-        d.position.z += spd * 0.016;
-        if (d.position.z > 20) d.position.z -= 176;
+    let active = true;
+    let cleanup = () => {};
+    async function show() {
+      const [T, { VehicleFactory }, { EnvironmentFactory }, { AssetLoader }] = await Promise.all([
+        import('three'),
+        import('../game/entities/VehicleFactory'),
+        import('../game/entities/EnvironmentFactory'),
+        import('../game/engine/AssetLoader'),
+      ]);
+      const el = ref.current;
+      if (!active || !el) return;
+      checkWebGL();
+      const assets = new AssetLoader();
+      const scene = new T.Scene();
+      const camera = new T.PerspectiveCamera(43, 1, 0.1, 140);
+      const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+      const lost = (event: Event) => {
+        event.preventDefault();
+        fail(Error('WebGL context lost'));
+      };
+      let raf = 0;
+      const resize = () => {
+        const w = el.clientWidth,
+          h = el.clientHeight;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.setViewOffset(w, h, -w * (w < h ? 0 : 0.16), h * (w < h ? 0.1 : 0), w, h);
+      };
+      cleanup = () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        renderer.domElement.removeEventListener('webglcontextlost', lost);
+        scene.traverse((obj) => {
+          if (obj instanceof T.Mesh) {
+            obj.geometry.dispose();
+            for (const m of [obj.material].flat()) m.dispose();
+          }
+        });
+        if (scene.background instanceof T.Texture) scene.background.dispose();
+        assets.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
+      };
+      renderer.domElement.addEventListener('webglcontextlost', lost);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      el.append(renderer.domElement);
+      resize();
+      window.addEventListener('resize', resize);
+      const sky = document.createElement('canvas');
+      sky.width = 2;
+      sky.height = 256;
+      const brush = sky.getContext('2d')!;
+      const skyColor = brush.createLinearGradient(0, 0, 0, 256);
+      skyColor.addColorStop(0, '#16304a');
+      skyColor.addColorStop(0.23, '#885358');
+      skyColor.addColorStop(0.38, '#ffad63');
+      skyColor.addColorStop(1, '#0b1822');
+      brush.fillStyle = skyColor;
+      brush.fillRect(0, 0, 2, 256);
+      scene.background = new T.CanvasTexture(sky);
+      scene.background.colorSpace = T.SRGBColorSpace;
+      scene.fog = new T.FogExp2(0xbd7465, 0.024);
+      const rim = new T.DirectionalLight(0xffb461, 4);
+      rim.position.set(2, 3, 5);
+      scene.add(new T.HemisphereLight(0xffedd9, 0x697bad, 2.2), rim);
+      const factory = new VehicleFactory(assets);
+      const hero = factory.createPlayerVehicle(vehicle);
+      const target = factory.createGetawayVehicle(false);
+      target.group.position.set(-1.4, 0, 11);
+      // Extra detail for the close-up only. Keep gameplay meshes lightweight.
+      if (['old_sedan', 'sports_car', 'patrol_car'].includes(vehicle)) {
+        const trim = new T.MeshStandardMaterial({ color: 0x101820, roughness: 0.43 });
+        const silver = new T.MeshStandardMaterial({ color: 0xbabdc0, roughness: 0.35 });
+        const detail = (
+          w: number,
+          h: number,
+          d: number,
+          x: number,
+          y: number,
+          z: number,
+          material = trim,
+        ) => {
+          const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), material);
+          mesh.position.set(x, y, z);
+          hero.group.add(mesh);
+        };
+        const sports = vehicle === 'sports_car';
+        detail(1.65, sports ? 0.33 : 0.43, 0.08, 0, sports ? 1.12 : 1.32, sports ? -0.71 : -0.95);
+        detail(2.06, 0.17, 0.2, 0, 0.455, -2.054);
+        detail(1, 0.29, 0.11, 0, 0.72, -2.04);
+        for (let i = 0; i < 4; i++) detail(0.95, 0.012, 0.02, 0, 0.63 + i * 0.06, -2.105, silver);
+        detail(0.6, 0.17, 0.03, 0, 0.46, -2.17, silver);
+        for (const side of [-1, 1]) {
+          detail(0.14, 0.13, 0.28, side * 1.05, 1.07, -0.85);
+          detail(0.04, 0.11, 4.04, side, 0.61, 0);
+          detail(0.05, 0.5, 0.08, side * 0.88, sports ? 1.06 : 1.32, 0.1);
+          detail(0.04, 0.035, 0.25, side, 0.91, 0.51, silver);
+        }
       }
-      for (const tw of towers) {
-        tw.position.z += spd * 0.016;
-        if (tw.position.z > 24) tw.position.z -= 156;
+      for (const car of [hero, target]) {
+        const shadow = new T.Mesh(
+          new T.PlaneGeometry(car.halfW * 2.15, car.halfL * 2.1),
+          new T.MeshBasicMaterial({ color: 0x030a14, transparent: true, opacity: 0.7 }),
+        );
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.025;
+        car.group.add(shadow);
+        car.group.traverse((obj) => {
+          if (
+            obj instanceof T.Mesh &&
+            obj.geometry instanceof T.ConeGeometry &&
+            obj.geometry.parameters.height > 10
+          )
+            obj.visible = false;
+        });
       }
-      for (const l of lights) {
-        l.position.z += spd * 0.016;
-        if (l.position.z > 20) l.position.z -= 168;
+      scene.add(hero.group, target.group);
+      for (const light of hero.headlights) {
+        const lamp = new T.PointLight(0xffd06a, 1.7, 4);
+        lamp.position.set(0, -0.35, -1.12);
+        light.add(lamp);
       }
-      hero.position.x = Math.sin(t * 0.9) * 3.8;
-      hero.rotation.y = Math.cos(t * 0.9) * 0.09;
-      camera.position.x = Math.sin(t * 0.35) * 1.6;
-      camera.lookAt(hero.position.x * 0.35, 1.5, -32);
-      renderer.render(scene, camera);
-    };
-    raf = requestAnimationFrame(tick);
-
+      const props = new EnvironmentFactory(assets);
+      const tex = assets.getRoadTexture();
+      tex.repeat.set(1, 8);
+      const road = new T.Mesh(new T.PlaneGeometry(18, 140), new T.MeshStandardMaterial({ map: tex }));
+      road.rotation.x = -Math.PI / 2;
+      scene.add(road);
+      const scenery = [0, 1, 2].map((i) => {
+        const group = props.createChunkProps('dhaka_jam', 18, 40, 0.9);
+        group.position.z = i * 40 - 20;
+        scene.add(group);
+        return group;
+      });
+      const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+      let last = 0;
+      function tick(now: number) {
+        if (!active) return;
+        raf = requestAnimationFrame(tick);
+        if (now - last < 33) return;
+        last = now;
+        const t = still ? 0 : now / 1000;
+        camera.position.set(-4.2 + Math.sin(t * 0.33) * 0.55, 1.9, -5.4 / Math.min(1, camera.aspect));
+        camera.lookAt(0, 0.9, 0);
+        hero.group.position.y = 0.012 * Math.sin(t * 13);
+        target.group.position.z = 10 + Math.sin(t) * 2;
+        for (const wheel of [...hero.wheels, ...target.wheels]) wheel.rotation.x = -t * 19;
+        tex.offset.y = t * 0.63;
+        scenery.forEach((g, i) => (g.position.z = ((i * 40 + 120 - ((t * 11) % 120)) % 120) - 30));
+        try {
+          renderer.render(scene, camera);
+        } catch (error) {
+          cancelAnimationFrame(raf);
+          fail(error);
+        }
+      }
+      tick(performance.now());
+    }
+    show().catch((e) => {
+      if (active) fail(e);
+    });
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onResize);
-      renderer.dispose();
-      if (renderer.domElement.parentElement === el) el.removeChild(renderer.domElement);
+      active = false;
+      cleanup();
     };
-  }, []);
-
-  return <div ref={ref} style={{ position: 'absolute', inset: 0, zIndex: 0 }} />;
+  }, [vehicle, fail]);
+  return <div className="scene" ref={ref} />;
 }

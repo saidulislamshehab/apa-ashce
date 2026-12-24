@@ -10,6 +10,12 @@ export interface ControlInput {
 }
 
 export class InputManager {
+  private paused = false;
+  setPaused(value: boolean) {
+    this.paused = value;
+    this.keys.clear();
+    for (const key of Object.keys(this.touch) as (keyof typeof this.touch)[]) this.touch[key] = false;
+  }
   private keys = new Set<string>();
   private touch = {
     throttle: false,
@@ -25,9 +31,8 @@ export class InputManager {
   private onHorn?: () => void;
 
   private boundKeyDown = (e: KeyboardEvent) => {
-    if (
-      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)
-    ) {
+    if (this.paused && e.code !== 'Escape') return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
       e.preventDefault();
     }
     if (e.code === 'Escape' && !e.repeat) {

@@ -184,9 +184,13 @@ export class CinematicAudio {
       }
     };
 
-    // Scene 01 (0–3s): Morning bird flock cue
+    // Scene 01 (0–3.2s): Morning bird flock cue & subtle cigarette lighter flick
     fire('s1_birds', 0.4, () => {
       this.playBirdChirp();
+    });
+    fire('s1_lighter', 0.85, () => {
+      this.playNoise(0.06, 3200, 0.07, 4.5);
+      this.playNoise(0.28, 900, 0.03, 1.5);
     });
 
     // Scene 02 (3–6s): Footsteps, Apa dialogue, comical goat bleat!
@@ -224,8 +228,8 @@ export class CinematicAudio {
     fire('s2_walk', 5.2, () => this.playNoise(0.07, 510, 0.07));
     fire('s2_walk2', 5.55, () => this.playNoise(0.07, 490, 0.07));
 
-    // Scene 03 (6–9s): Binocular lift & focus servo + Protagonist surprise line
-    fire('s3_bino', 6.85, () =>
+    // Shot 03 (5.8–9.0s): Binocular lift & focus servo
+    fire('s3_bino', 5.95, () =>
       this.playManifestOr('intro_binoculars', () => {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
@@ -241,11 +245,29 @@ export class CinematicAudio {
         osc.stop(now + 0.24);
       })
     );
-    fire('s3_focus', 7.55, () => this.playNoise(0.14, 1500, 0.04, 3.0));
-    fire('s3_voice', 7.9, () => this.playManifestOr('intro_player_whoa', () => this.playVoiceChirp(340, 560, 0.3), 'voice'));
+    fire('s3_focus', 6.85, () => this.playNoise(0.14, 1500, 0.04, 3.0));
 
-    // Scene 04 (9–12s): Car door, ignition, funny horn, shock sting, Apa shout, tire screech!
-    fire('s4_door', 9.05, () =>
+    // Shot 04 (9.0–11.75s): Recognition shock reaction ("আরে মামা! এইটা তো আপা!"), car door/rev/horn/screech, cig extinguish
+    fire('s3_voice', 9.05, () => {
+      this.playManifestOr('intro_player_whoa', () => this.playVoiceChirp(340, 560, 0.3), 'voice');
+      if (!this.ctx) return;
+      // Comedic cartoon surprise sting synced with Mama's recoil & "!" pop
+      const now = this.ctx.currentTime;
+      [392.0, 523.25, 783.99].forEach((f, idx) => {
+        const osc = this.ctx!.createOscillator();
+        const gain = this.ctx!.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + idx * 0.025);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.12, now + 0.18 + idx * 0.025);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.025);
+        gain.gain.linearRampToValueAtTime(0.055 * this.settings.sfxVolume, now + 0.02 + idx * 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28 + idx * 0.025);
+        osc.connect(gain).connect(this.ctx!.destination);
+        osc.start(now + idx * 0.025);
+        osc.stop(now + 0.32 + idx * 0.025);
+      });
+    });
+    fire('s4_door', 9.25, () =>
       this.playManifestOr('intro_door', () => {
         this.playNoise(0.12, 180, 0.18, 0.8);
         if (!this.ctx) return;
@@ -301,28 +323,16 @@ export class CinematicAudio {
         });
       })
     );
-    fire('s4_shock', 10.25, () =>
-      this.playManifestOr('intro_apa_drive', () => {
-        this.playVoiceChirp(620, 890, 0.32);
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        [293.6, 415.3, 587.3].forEach((f) => {
-          const osc = this.ctx!.createOscillator();
-          const gain = this.ctx!.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.value = f;
-          gain.gain.setValueAtTime(0.04 * this.settings.sfxVolume, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-          osc.connect(gain).connect(this.ctx!.destination);
-          osc.start(now);
-          osc.stop(now + 0.4);
-        });
-      }, 'voice')
-    );
     fire('s4_screech', 10.65, () =>
       this.playManifestOr('intro_screech', () => this.playNoise(0.55, 1950, 0.11, 3.8))
     );
-    fire('s4_player_door', 11.45, () => this.playNoise(0.11, 195, 0.17, 0.9));
+    fire('s4_cig_out', 10.75, () => this.playNoise(0.12, 2600, 0.045, 2.2));
+    fire('s4_shock', 11.5, () =>
+      this.playManifestOr('intro_apa_drive', () => {
+        this.playVoiceChirp(620, 890, 0.32);
+      }, 'voice')
+    );
+    fire('s4_player_door', 11.95, () => this.playNoise(0.11, 195, 0.17, 0.9));
 
     // Scene 05 (12–15s): Player ignition + countdown 3, 2, 1, GO!
     fire('s5_ignition', 12.15, () => {

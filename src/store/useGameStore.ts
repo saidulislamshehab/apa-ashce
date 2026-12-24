@@ -12,6 +12,9 @@ import type {
 } from '../types/game';
 import { CAMPAIGN_MISSIONS, getDailyChallengeMission } from '../data/missions';
 
+// High-frequency snapshots must never enter the persisted store.
+export const useHud = create<{ snapshot: HudSnapshot | null }>(() => ({ snapshot: null }));
+
 interface GameStoreState {
   screen: Screen;
   selectedMissionId: string;
@@ -24,7 +27,10 @@ interface GameStoreState {
   settings: SettingsState;
 
   // Progress (persisted)
-  completedMissions: Record<string, { stars: number; bestScore: number; bestTime: number; difficulties: Difficulty[] }>;
+  completedMissions: Record<
+    string,
+    { stars: number; bestScore: number; bestTime: number; difficulties: Difficulty[] }
+  >;
   unlockedVehicles: VehicleId[];
   unlockedAchievements: string[];
   nightmareUnlocked: boolean;
@@ -49,7 +55,9 @@ interface GameStoreState {
 
   // Ephemeral gameplay state
   lastResult: MissionResult | null;
-  hud: HudSnapshot | null;
+  watched: string[];
+  markWatched: (id: string) => void;
+  cinematicCountdown: boolean;
   introReplayOnly: boolean;
   hasSeenIntro: boolean;
 
@@ -64,8 +72,11 @@ interface GameStoreState {
   startIntroReplay: () => void;
   finishIntro: (startMission?: boolean) => void;
   restartGame: () => void;
-  setHud: (snapshot: HudSnapshot) => void;
-  recordResult: (result: MissionResult, ghostData?: GhostSample[]) => {
+
+  recordResult: (
+    result: MissionResult,
+    ghostData?: GhostSample[],
+  ) => {
     newlyUnlockedAchievements: string[];
     newlyUnlockedVehicles: VehicleId[];
     isPersonalBest: boolean;
@@ -79,6 +90,12 @@ interface GameStoreState {
 const DEFAULT_SETTINGS: SettingsState = {
   language: 'en',
   graphics: 'medium',
+  masterVolume: 1,
+  resolution: 1,
+  effects: true,
+  shadows: true,
+  cameraShake: true,
+  skipIntros: true,
   musicVolume: 0.45,
   sfxVolume: 0.72,
   voiceVolume: 0.85,
@@ -119,7 +136,11 @@ export const useGameStore = create<GameStoreState>()(
       localLeaderboard: [],
 
       lastResult: null,
-      hud: null,
+      watched: [],
+      markWatched: (id) => {
+        if (!get().watched.includes(id)) set({ watched: [...get().watched, id] });
+      },
+      cinematicCountdown: false,
       introReplayOnly: false,
       hasSeenIntro: false,
 
@@ -137,7 +158,10 @@ export const useGameStore = create<GameStoreState>()(
       startGame: (mode, missionId, difficulty, skipIntro = false) => {
         const state = get();
         const chosenDiff =
-          difficulty ?? (state.selectedDifficulty === 'nightmare' && !state.nightmareUnlocked ? 'extreme' : state.selectedDifficulty);
+          difficulty ??
+          (state.selectedDifficulty === 'nightmare' && !state.nightmareUnlocked
+            ? 'extreme'
+            : state.selectedDifficulty);
         let chosenMission = missionId ?? state.selectedMissionId;
         let seed = Math.floor(Math.random() * 900000) + 100000;
         if (mode === 'daily') {
@@ -147,8 +171,13 @@ export const useGameStore = create<GameStoreState>()(
         } else if (mode === 'endless') {
           chosenMission = 'endless';
         }
-        const shouldShowIntro = !skipIntro && mode === 'campaign' && chosenMission === 'mission_01';
+        const shouldShowIntro =
+          !skipIntro &&
+          !(state.hasSeenIntro && state.settings.skipIntros) &&
+          mode === 'campaign' &&
+          chosenMission === 'mission_01';
         set({
+          cinematicCountdown: false,
           activeMode: mode,
           selectedMissionId: chosenMission,
           selectedDifficulty: chosenDiff,
@@ -187,6 +216,7 @@ export const useGameStore = create<GameStoreState>()(
       restartGame: () => {
         const s = get();
         set({
+          cinematicCountdown: false,
           runNonce: s.runNonce + 1,
           activeSeed: s.activeMode === 'daily' ? getDailySeed() : Math.floor(Math.random() * 900000) + 100000,
           lastResult: null,
@@ -194,8 +224,6 @@ export const useGameStore = create<GameStoreState>()(
           screen: 'playing',
         });
       },
-
-      setHud: (snapshot) => set({ hud: snapshot }),
 
       unlockAchievement: (id) => {
         const s = get();
@@ -306,7 +334,10 @@ export const useGameStore = create<GameStoreState>()(
 
           // Achievements
           if (result.remainingHpPct >= 99.5) addAch('dhakar_asol_driver');
-          if (result.decoyHits === 0 && ['mission_01', 'mission_08', 'mission_10', 'mission_secret'].includes(result.missionId)) {
+          if (
+            result.decoyHits === 0 &&
+            ['mission_01', 'mission_08', 'mission_10', 'mission_secret'].includes(result.missionId)
+          ) {
             addAch('gujob_specialist');
           }
           if (result.difficulty === 'extreme' || result.difficulty === 'nightmare') {
@@ -318,7 +349,9 @@ export const useGameStore = create<GameStoreState>()(
             addAch('december_mystery');
           }
 
-          const allNightmare = CAMPAIGN_MISSIONS.every((m) => completed[m.id]?.difficulties.includes('nightmare'));
+          const allNightmare = CAMPAIGN_MISSIONS.every((m) =>
+            completed[m.id]?.difficulties.includes('nightmare'),
+          );
           if (allNightmare) addAch('banglar_boss');
         } else {
           winStreak = 0;
@@ -349,6 +382,8 @@ export const useGameStore = create<GameStoreState>()(
 
         const enrichedResult: MissionResult = {
           ...result,
+          previousBest:
+            result.mode === 'endless' ? s.endlessBestScore : s.completedMissions[result.missionId]?.bestScore,
           newlyUnlockedAchievements: Array.from(new Set([...result.newlyUnlockedAchievements, ...newAch])),
           newlyUnlockedVehicles: Array.from(new Set([...result.newlyUnlockedVehicles, ...newVeh])),
           isPersonalBest,
@@ -364,7 +399,9 @@ export const useGameStore = create<GameStoreState>()(
           endlessBestWave,
           winStreak,
           ghosts,
-          localLeaderboard: [localEntry, ...s.localLeaderboard].sort((a, b) => b.score - a.score).slice(0, 60),
+          localLeaderboard: [localEntry, ...s.localLeaderboard]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 60),
           lastResult: enrichedResult,
           screen: 'result',
         });
@@ -378,6 +415,9 @@ export const useGameStore = create<GameStoreState>()(
 
       resetProgress: () =>
         set({
+          hasSeenIntro: false,
+          watched: [],
+          selectedDifficulty: 'hard',
           completedMissions: {},
           unlockedVehicles: ['old_sedan'],
           unlockedAchievements: [],
@@ -394,7 +434,12 @@ export const useGameStore = create<GameStoreState>()(
     }),
     {
       name: 'apa-ashce-3d-save-v1',
+      merge: (saved, current) => {
+        const data = saved as Partial<GameStoreState> | undefined;
+        return { ...current, ...data, settings: { ...DEFAULT_SETTINGS, ...data?.settings } };
+      },
       partialize: (s) => ({
+        watched: s.watched,
         username: s.username,
         selectedMissionId: s.selectedMissionId,
         selectedDifficulty: s.selectedDifficulty,
@@ -414,6 +459,6 @@ export const useGameStore = create<GameStoreState>()(
         localLeaderboard: s.localLeaderboard,
         hasSeenIntro: s.hasSeenIntro,
       }),
-    }
-  )
+    },
+  ),
 );

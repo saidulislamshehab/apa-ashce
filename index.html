@@ -17,12 +17,14 @@
     />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#0b1f17" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" as="image" href="/assets/backgrounds/dhaka.webp" fetchpriority="high" />
+    <style>
+      body {margin:0;background:#070f15;color:#fff}
+      #boot {position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:600 15px system-ui;gap:14px}
+      #boot strong {font:italic 900 38px Impact,sans-serif;color:#ffc235}
+      #boot progress {width:100%;accent-color:#ffc235}
+      #boot a {color:white}
+    </style>
     <link
       rel="icon"
       type="image/svg+xml"
@@ -31,7 +33,12 @@
     <title>APA ASHCE? — The Great Escape | আপা আসছে?</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot" role="status">
+      <strong>APA ASHCE?</strong>
+      <progress aria-label="Loading"></progress>
+      <span>Loading the game…</span>
+      <a href="">Reload</a>
+    </div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

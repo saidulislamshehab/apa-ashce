@@ -294,6 +294,7 @@ export interface MissionResult {
   newlyUnlockedAchievements: string[];
   newlyUnlockedVehicles: VehicleId[];
   isPersonalBest: boolean;
+  previousBest?: number;
   seed: number;
   checkpointReached: number;
 }
@@ -301,6 +302,12 @@ export interface MissionResult {
 export interface SettingsState {
   language: Language;
   graphics: GraphicsQuality;
+  masterVolume: number;
+  resolution: number;
+  shadows: boolean;
+  effects: boolean;
+  cameraShake: boolean;
+  skipIntros: boolean;
   musicVolume: number; // 0..1
   sfxVolume: number; // 0..1
   voiceVolume: number; // 0..1

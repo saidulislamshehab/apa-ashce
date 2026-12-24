@@ -31,6 +31,9 @@ import { AudioManager } from '../systems/AudioManager';
 import { computeScoreBreakdown, computeStars } from '../systems/ScoringSystem';
 
 export interface EngineCallbacks {
+  onStage: (stage: number) => void;
+  onFailure: (error: unknown) => void;
+  onCountdown: (value: number) => void;
   onHudUpdate: (snapshot: HudSnapshot) => void;
   onMissionComplete: (result: MissionResult, ghostData: GhostSample[]) => void;
   onPauseToggle: () => void;
@@ -123,6 +126,16 @@ export class GameEngine {
   private fpsClock = 0;
   private currentFps = 60;
   private paused = false;
+  private introTime = 0;
+  private lastCount = -1;
+  private dialogueEnd = 0;
+  private onLost = (e: Event) => {
+    e.preventDefault();
+    if (!this.disposed) this.callbacks.onFailure(new Error('WebGL context lost'));
+  };
+  skipIntro(countdownPlayed = false) {
+    this.introTime = Math.max(this.introTime, countdownPlayed ? 5.1 : 3);
+  }
   private finished = false;
   private disposed = false;
 
@@ -134,6 +147,7 @@ export class GameEngine {
     this.vehicleFactory = new VehicleFactory(this.assets);
     this.audio = new AudioManager(params.settings, (d) => {
       this.activeDialogue = d;
+      this.dialogueEnd = this.elapsedSec + 4;
     });
   }
 
@@ -153,11 +167,15 @@ export class GameEngine {
       antialias: preset.antialias,
       powerPreference: 'high-performance',
     });
+    this.renderer.domElement.addEventListener('webglcontextlost', this.onLost);
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap));
-    this.renderer.shadowMap.enabled = preset.shadows;
-    if (preset.shadows) {
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap) * this.params.settings.resolution,
+    );
+    const shadows = preset.shadows && this.params.settings.shadows;
+    this.renderer.shadowMap.enabled = shadows;
+    if (shadows) {
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
     }
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = mission.timeOfDay === 'night' ? 1.15 : 1.05;
@@ -165,9 +183,15 @@ export class GameEngine {
     this.container.innerHTML = '';
     this.container.appendChild(this.renderer.domElement);
 
-    this.setupLights(mission, preset.shadows, preset.shadowMapSize);
+    this.setupLights(mission, shadows, preset.shadowMapSize);
+    this.callbacks.onStage(2);
 
     await this.physics.init();
+    if (this.disposed) {
+      this.physics.dispose();
+      return;
+    }
+    this.callbacks.onStage(3);
 
     // Build player vehicle
     const vDef = VEHICLE_MAP[this.params.vehicleId];
@@ -182,10 +206,14 @@ export class GameEngine {
     this.scene.add(this.playerVisual.group);
     this.playerX = -mission.roadWidth * 0.14;
     this.playerSpeed = 14;
+    this.playerVisual.group.position.x = this.playerX;
 
     // Build systems
     this.road = new RoadSystem(this.scene, this.assets, mission, this.rng, preset.envPropDensity);
     this.road.init();
+    this.callbacks.onStage(4);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    if (this.disposed) return;
 
     this.traffic = new TrafficSystem(
       this.scene,
@@ -194,7 +222,7 @@ export class GameEngine {
       mission,
       this.params.difficulty,
       this.rng,
-      preset.maxTraffic
+      preset.maxTraffic,
     );
     this.traffic.initAhead(this.playerZ);
 
@@ -204,13 +232,14 @@ export class GameEngine {
       this.physics,
       mission,
       this.params.difficulty,
-      this.rng
+      this.rng,
     );
     this.getaway.spawn(-42);
 
     this.powerUps = new PowerUpSystem(this.scene, mission, this.rng);
     this.events = new EventSystem(mission, this.traffic, this.audio, this.rng);
     this.particles = new ParticleSystem(this.scene, preset.maxParticles, preset.rainCount);
+    this.particles.setEnabled(this.params.settings.effects);
     this.ghost = new GhostSystem(this.scene);
     this.ghost.setPlayback(this.params.ghostPlayback);
     this.ghost.resetRecording();
@@ -220,15 +249,22 @@ export class GameEngine {
       () => this.callbacks.onPauseToggle(),
       () => {
         this.audio.unlock();
-        this.audio.playHorn(this.params.vehicleId === 'cng' ? 'cng' : this.params.vehicleId === 'local_truck' ? 'bus' : 'car');
+        this.audio.playHorn(
+          this.params.vehicleId === 'cng' ? 'cng' : this.params.vehicleId === 'local_truck' ? 'bus' : 'car',
+        );
         this.audio.triggerDialogue('horn');
-      }
+      },
     );
 
     window.addEventListener('resize', this.handleResize);
 
-    // Trigger intro rumor dialogue
-    this.audio.triggerDialogue('start', true);
+    this.callbacks.onStage(5);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    if (this.disposed) return;
+    this.frameIntro(0);
+    this.renderer.render(this.scene, this.camera);
+    if (this.renderer.getContext().isContextLost()) throw Error('WebGL context lost');
+    this.callbacks.onStage(6);
 
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this.loop);
@@ -252,13 +288,13 @@ export class GameEngine {
     const hemi = new THREE.HemisphereLight(
       isNight ? 0x60a5fa : 0xffffff,
       isNight ? 0x0f172a : 0x3f6212,
-      isNight ? 0.85 : 1.05
+      isNight ? 0.85 : 1.05,
     );
     this.scene.add(hemi);
 
     const sun = new THREE.DirectionalLight(
       isNight ? 0x93c5fd : mission.timeOfDay === 'dusk' ? 0xfdba74 : 0xfffbeb,
-      isNight ? 0.95 : 1.45
+      isNight ? 0.95 : 1.45,
     );
     sun.position.set(30, 55, 25);
     if (shadows) {
@@ -285,14 +321,17 @@ export class GameEngine {
   };
 
   setPaused(paused: boolean): void {
+    if (this.paused === paused || this.finished) return;
     this.paused = paused;
-    if (paused) this.audio.silenceEngine();
-    else this.lastTime = performance.now();
+    this.input.setPaused(paused);
+    this.audio.setPaused(paused);
+    if (!paused) this.lastTime = performance.now();
   }
 
   updateSettings(settings: SettingsState): void {
     this.params.settings = settings;
     this.audio.updateSettings(settings);
+    this.particles?.setEnabled(settings.effects);
     this.input.setTiltEnabled(settings.tiltSteering);
   }
 
@@ -311,14 +350,38 @@ export class GameEngine {
   triggerHorn(): void {
     this.audio.unlock();
     this.audio.playHorn(
-      this.params.vehicleId === 'cng' ? 'cng' : this.params.vehicleId === 'local_truck' ? 'bus' : 'car'
+      this.params.vehicleId === 'cng' ? 'cng' : this.params.vehicleId === 'local_truck' ? 'bus' : 'car',
     );
     this.audio.triggerDialogue('horn');
   }
 
-  private loop = (now: number): void => {
+  // Hold the simulation until the camera settles and the countdown ends.
+  private frameIntro(dt: number) {
+    this.introTime += dt;
+    const p = THREE.MathUtils.smoothstep(this.introTime, 0, 3.5);
+    const x = this.playerX;
+    this.camera.position.set(THREE.MathUtils.lerp(x + 4, x * 0.72, p), 1.6 + 5.8 * p, 4.2 + 8.6 * p);
+    this.camera.lookAt(x * (1 - 0.55 * p), 0.85 + 0.55 * p, -18 * p * p);
+    const count = this.introTime < 3 ? 4 : Math.max(0, Math.ceil((5.1 - this.introTime) / 0.7));
+    if (this.lastCount !== count) {
+      this.lastCount = count;
+      if (count === 0) this.audio.triggerDialogue('start', true);
+      this.callbacks.onCountdown(count);
+    }
+  }
+
+  private loop = (now: number) => {
+    try {
+      this.renderFrame(now);
+    } catch (error) {
+      this.callbacks.onFailure(error);
+    }
+  };
+  private renderFrame(now: number): void {
     if (this.disposed) return;
+    if (this.finished) return;
     this.rafId = requestAnimationFrame(this.loop);
+    if (this.paused) return;
 
     const rawDt = (now - this.lastTime) / 1000;
     this.lastTime = now;
@@ -332,12 +395,14 @@ export class GameEngine {
       this.fpsClock = 0;
     }
 
-    if (!this.paused && !this.finished) {
+    if (this.lastCount !== 0) {
+      this.frameIntro(Math.min(rawDt, 0.2));
+    } else {
       this.stepSimulation(dt);
     }
 
     this.renderer.render(this.scene, this.camera);
-  };
+  }
 
   private stepSimulation(dt: number): void {
     const inp = this.input.read();
@@ -392,7 +457,7 @@ export class GameEngine {
     if (inp.throttle) {
       this.playerSpeed += (accel + (isBoosting ? 18 : 0)) * dt;
     } else if (inp.brake) {
-      this.playerSpeed -= (accel * 1.65) * dt;
+      this.playerSpeed -= accel * 1.65 * dt;
     } else {
       this.playerSpeed *= Math.max(0, 1 - dt * 0.9);
     }
@@ -411,7 +476,8 @@ export class GameEngine {
       (this.isOnMud && this.tractionSec <= 0 ? 0.65 : 1.0) *
       (isDrifting ? 1.42 : 1.0);
     const steerPower = (11 + vDef.stats.handling * 1.65) * gripFactor;
-    const desiredVx = inp.steerAnalog * steerPower * THREE.MathUtils.clamp(Math.abs(this.playerSpeed) / 16, 0.25, 1.15);
+    const desiredVx =
+      inp.steerAnalog * steerPower * THREE.MathUtils.clamp(Math.abs(this.playerSpeed) / 16, 0.25, 1.15);
     this.playerVx = THREE.MathUtils.lerp(this.playerVx, desiredVx, dt * (isDrifting ? 4.2 : 9.2));
 
     if (isDrifting) {
@@ -428,7 +494,7 @@ export class GameEngine {
         2.0,
         0xd6d3d1,
         0.35,
-        0.35
+        0.35,
       );
     }
 
@@ -483,7 +549,7 @@ export class GameEngine {
       this.playerZ,
       this.playerVisual.halfW,
       this.playerVisual.halfH,
-      this.playerVisual.halfL
+      this.playerVisual.halfL,
     );
 
     // World systems update
@@ -503,7 +569,7 @@ export class GameEngine {
       this.playerSpeed,
       this.traffic.getEntities(),
       this.detectorSec > 0,
-      this.elapsedSec
+      this.elapsedSec,
     );
 
     const activeEvent = this.events.update(dt, this.playerZ);
@@ -535,14 +601,14 @@ export class GameEngine {
     this.ghost.updatePlayback(this.elapsedSec);
 
     // Particles & Rain
-    this.particles.update(dt, this.playerZ, mission.rainIntensity);
+    this.particles.update(dt, this.playerZ, this.params.settings.effects ? mission.rainIntensity : 0);
 
     // Audio update
     this.audio.updateEngine(
       THREE.MathUtils.clamp(this.playerSpeed / maxSpeedWorld, 0, 1.3),
       isBoosting,
       isDrifting,
-      mission.rainIntensity
+      mission.rainIntensity,
     );
 
     if (this.timeRemaining < 18 && this.timeRemaining > 17.5) {
@@ -554,8 +620,9 @@ export class GameEngine {
     this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 6);
     this.camera.updateProjectionMatrix();
 
-    const shakeX = (Math.random() - 0.5) * this.camShake * 1.4;
-    const shakeY = (Math.random() - 0.5) * this.camShake * 1.1;
+    const shake = this.params.settings.cameraShake ? this.camShake : 0;
+    const shakeX = (Math.random() - 0.5) * shake * 1.4;
+    const shakeY = (Math.random() - 0.5) * shake * 1.1;
     const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * 0.72, dt * 6.5) + shakeX;
     const desiredCamY = 7.4 + (isBoosting ? -0.35 : 0) + shakeY;
     const desiredCamZ = this.playerZ + 12.8 + (isBoosting ? 1.4 : 0);
@@ -636,7 +703,10 @@ export class GameEngine {
           this.camShake = Math.max(this.camShake, 0.55);
           this.damageFlash = 0.35;
           this.audio.playCollision(0.45);
-        } else if ((h.kind === 'barrier' || h.kind === 'construction' || h.kind === 'railway_gate') && !h.triggered) {
+        } else if (
+          (h.kind === 'barrier' || h.kind === 'construction' || h.kind === 'railway_gate') &&
+          !h.triggered
+        ) {
           h.triggered = true;
           this.playerSpeed *= 0.56;
           this.camShake = Math.max(this.camShake, 0.9);
@@ -667,7 +737,7 @@ export class GameEngine {
       this.playerX,
       this.playerZ,
       this.playerVisual.halfW,
-      this.playerVisual.halfL
+      this.playerVisual.halfL,
     );
     const vDef = VEHICLE_MAP[this.params.vehicleId];
 
@@ -678,11 +748,7 @@ export class GameEngine {
         this.targetHits++;
 
         const speedFactor = THREE.MathUtils.clamp(this.playerSpeed / 26, 0.75, 1.85);
-        const dmg = Math.round(
-          (14 + vDef.stats.mass * 8) *
-            speedFactor *
-            (this.shieldSec > 0 ? 1.4 : 1.0)
-        );
+        const dmg = Math.round((14 + vDef.stats.mass * 8) * speedFactor * (this.shieldSec > 0 ? 1.4 : 1.0));
         const remaining = this.getaway.damageTarget(dmg);
         this.score += 260 * this.combo;
         this.combo = Math.min(8, this.combo + 1);
@@ -737,7 +803,8 @@ export class GameEngine {
         this.audio.playCollision(0.8);
         this.particles.burst(this.playerX, 1.3, this.playerZ - 1.5, 0xfef08a, 10, 9);
         if (this.shieldSec <= 0) {
-          const hitDmg = this.params.difficulty === 'nightmare' ? 14 : this.params.difficulty === 'extreme' ? 11 : 8;
+          const hitDmg =
+            this.params.difficulty === 'nightmare' ? 14 : this.params.difficulty === 'extreme' ? 11 : 8;
           this.playerHp = Math.max(0, this.playerHp - hitDmg);
           this.damageFlash = 0.68;
         }
@@ -750,7 +817,7 @@ export class GameEngine {
     isUTurn: boolean,
     isDrifting: boolean,
     isBoosting: boolean,
-    activeEventText: string | null
+    activeEventText: string | null,
   ): void {
     const minimap: MinimapBlip[] = [];
     const halfW = this.params.mission.roadWidth / 2;
@@ -799,7 +866,7 @@ export class GameEngine {
     const speedKmh = Math.max(0, Math.round(Math.abs(this.playerSpeed) * 3.7));
     const gear = Math.min(6, Math.max(1, Math.ceil(speedKmh / 36)));
 
-    if (this.activeDialogue && Date.now() - this.activeDialogue.timestamp > 4000) {
+    if (this.activeDialogue && this.elapsedSec > this.dialogueEnd) {
       this.activeDialogue = null;
     }
 
@@ -856,6 +923,7 @@ export class GameEngine {
   private finishMission(won: boolean, reason: MissionResult['reason']): void {
     if (this.finished) return;
     this.finished = true;
+    this.input.detach();
     this.audio.silenceEngine();
     this.audio.playResult(won);
     this.audio.triggerDialogue(won ? 'win' : 'fail', true);
@@ -906,7 +974,7 @@ export class GameEngine {
         seed: this.params.seed,
         checkpointReached: this.checkpoint,
       },
-      this.ghost.getRecording()
+      this.ghost.getRecording(),
     );
   }
 
@@ -924,6 +992,11 @@ export class GameEngine {
     this.audio.dispose();
     this.physics.dispose();
     this.assets.dispose();
-    this.renderer?.dispose();
+    if (this.renderer) {
+      const canvas = this.renderer.domElement;
+      canvas.removeEventListener('webglcontextlost', this.onLost);
+      this.renderer.dispose();
+      canvas.remove();
+    }
   }
 }

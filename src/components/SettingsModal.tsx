@@ -1,115 +1,129 @@
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { Trash2, Monitor, Volume2, Gamepad2 } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
-import { LOCALES } from '../data/locales';
-import type { GraphicsQuality } from '../types/game';
+import { Panel, useLanguage } from './UI';
 
-export function SettingsModal() {
-  const { settings, updateSettings, username, setUsername, setScreen, resetProgress } = useGameStore();
-  const t = LOCALES[settings.language];
-
+export function SettingsModal({ back }: { back?: () => void }) {
+  const { settings: s, updateSettings: update, username, setUsername, resetProgress } = useGameStore();
+  const { bn, t } = useLanguage();
+  function toggle(
+    key: 'shadows' | 'effects' | 'muted' | 'tiltSteering' | 'showFps' | 'cameraShake' | 'skipIntros',
+    label: string,
+  ) {
+    return (
+      <label>
+        {label}
+        <input
+          type="checkbox"
+          checked={s[key]}
+          disabled={key === 'shadows' && s.graphics === 'low'}
+          onChange={(e) => update({ [key]: e.target.checked })}
+        />
+      </label>
+    );
+  }
+  function slider(
+    key: 'resolution' | 'musicVolume' | 'sfxVolume' | 'voiceVolume' | 'masterVolume',
+    label: string,
+  ) {
+    return (
+      <label className="slider">
+        {label}
+        <output>{Math.round(s[key] * 100)}%</output>
+        <input
+          type="range"
+          aria-label={label}
+          min={key === 'resolution' ? 0.5 : 0}
+          max={1}
+          step={0.05}
+          value={s[key]}
+          onChange={(e) => update({ [key]: +e.target.value })}
+        />
+      </label>
+    );
+  }
   return (
-    <div className="overlay-screen">
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 560, padding: '1.4rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <button className="btn" onClick={() => setScreen('menu')}>
-            <ArrowLeft size={16} />
-            {t.back}
-          </button>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 800 }}>{t.settings}</h2>
-          <div style={{ width: 65 }} />
-        </div>
-
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.88rem' }}>
-          <span style={{ color: '#94a3b8' }}>Driver Username</span>
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            maxLength={20}
-            style={{
-              padding: '0.6rem 0.8rem',
-              borderRadius: 10,
-              border: '1px solid rgba(255,255,255,0.2)',
-              background: 'rgba(0,0,0,0.35)',
-              color: 'white',
-            }}
-          />
-        </label>
-
-        <div>
-          <div style={{ fontSize: '0.86rem', color: '#94a3b8', marginBottom: 6 }}>{t.language}</div>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button className={`btn ${settings.language === 'en' ? 'btn-green' : ''}`} onClick={() => updateSettings({ language: 'en' })}>
-              English
-            </button>
-            <button className={`btn ${settings.language === 'bn' ? 'btn-green' : ''}`} onClick={() => updateSettings({ language: 'bn' })}>
-              বাংলা
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <div style={{ fontSize: '0.86rem', color: '#94a3b8', marginBottom: 6 }}>{t.graphics}</div>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {(['low', 'medium', 'high'] as GraphicsQuality[]).map((g) => (
-              <button
-                key={g}
-                className={`btn ${settings.graphics === g ? 'btn-primary' : ''}`}
-                onClick={() => updateSettings({ graphics: g })}
-              >
-                {t[g]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {[
-          { label: t.musicVol, key: 'musicVolume' as const },
-          { label: t.sfxVol, key: 'sfxVolume' as const },
-          { label: t.voiceVol, key: 'voiceVolume' as const },
-        ].map((s) => (
-          <label key={s.key} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.86rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#94a3b8' }}>{s.label}</span>
-              <span>{Math.round(settings[s.key] * 100)}%</span>
-            </div>
+    <Panel title={t.settings} back={back}>
+      <div className="cards settings">
+        <section>
+          <h3>
+            <Monitor />
+            {bn ? 'গ্রাফিক্স' : 'Graphics'}
+          </h3>
+          <label>
+            {t.graphics}
+            <select
+              value={s.graphics}
+              onChange={(e) =>
+                update({ graphics: e.target.value as typeof s.graphics, shadows: e.target.value !== 'low' })
+              }
+            >
+              {(['low', 'medium', 'high'] as const).map((g) => (
+                <option value={g} key={g}>
+                  {t[g]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {slider('resolution', bn ? 'রেজোলিউশন' : 'Resolution scale')}
+          {toggle('shadows', bn ? 'ছায়া' : 'Shadows')}
+          {toggle('effects', bn ? 'বৃষ্টি ও কণা' : 'Rain & particles')}
+          {toggle('showFps', t.showFps)}
+          <small>
+            {bn ? 'গ্রাফিক্স পরিবর্তন পরের ধাওয়ায় প্রযোজ্য।' : 'Rendering changes apply on the next chase.'}
+          </small>
+        </section>
+        <section>
+          <h3>
+            <Volume2 />
+            {bn ? 'অডিও' : 'Audio'}
+          </h3>
+          {slider('masterVolume', bn ? 'মাস্টার ভলিউম' : 'Master volume')}
+          {slider('sfxVolume', t.sfxVol)}
+          {slider('voiceVolume', bn ? 'সংলাপ' : 'Dialogue cues')}
+          {slider('musicVolume', t.musicVol)}
+          {toggle('muted', t.muteAll)}
+        </section>
+        <section>
+          <h3>
+            <Gamepad2 />
+            {bn ? 'গেমপ্লে' : 'Gameplay'}
+          </h3>
+          <label className="driver">
+            {bn ? 'চালকের নাম' : 'Driver name'}
             <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={settings[s.key]}
-              onChange={(e) => updateSettings({ [s.key]: Number(e.target.value) })}
+              type="text"
+              value={username}
+              maxLength={20}
+              onChange={(e) => setUsername(e.target.value)}
             />
           </label>
-        ))}
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-          <label className="btn" style={{ justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.82rem' }}>{t.muteAll}</span>
-            <input type="checkbox" checked={settings.muted} onChange={(e) => updateSettings({ muted: e.target.checked })} />
+          <label>
+            {t.language}
+            <select
+              value={s.language}
+              onChange={(e) => update({ language: e.target.value === 'en' ? 'en' : 'bn' })}
+            >
+              <option value="en">English</option>
+              <option value="bn">বাংলা</option>
+            </select>
           </label>
-          <label className="btn" style={{ justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.82rem' }}>{t.showFps}</span>
-            <input type="checkbox" checked={settings.showFps} onChange={(e) => updateSettings({ showFps: e.target.checked })} />
-          </label>
-          <label className="btn" style={{ justifyContent: 'space-between', gridColumn: 'span 2' }}>
-            <span style={{ fontSize: '0.82rem' }}>{t.tiltSteering}</span>
-            <input type="checkbox" checked={settings.tiltSteering} onChange={(e) => updateSettings({ tiltSteering: e.target.checked })} />
-          </label>
-        </div>
-
-        <button
-          className="btn"
-          style={{ borderColor: 'rgba(225,29,72,0.4)', color: '#fda4af', marginTop: '0.25rem' }}
-          onClick={() => {
-            if (window.confirm('Reset all local progress, unlocks, and ghost replays?')) {
-              resetProgress();
-            }
-          }}
-        >
-          <Trash2 size={15} /> Reset Local Progress
-        </button>
+          {toggle('tiltSteering', t.tiltSteering)}
+          {toggle('cameraShake', bn ? 'ক্যামেরা শেক' : 'Camera shake')}
+          {toggle('skipIntros', bn ? 'দেখা ভূমিকা এড়িয়ে যান' : 'Skip watched intros')}
+          {!back && (
+            <button
+              className="btn danger"
+              onClick={() => {
+                if (confirm(bn ? 'অগ্রগতি ও আনলক মুছবেন?' : 'Reset local progress, unlocks and ghost replays?'))
+                  resetProgress();
+              }}
+            >
+              <Trash2 />
+              {bn ? 'অগ্রগতি মুছুন' : 'Reset local progress'}
+            </button>
+          )}
+        </section>
       </div>
-    </div>
+    </Panel>
   );
 }

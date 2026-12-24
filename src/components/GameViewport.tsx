@@ -1,99 +1,167 @@
-import { useEffect, useRef } from 'react';
-import { GameEngine } from '../game/engine/GameEngine';
+import { useEffect, useRef, useState } from 'react';
+import { SkipForward, RotateCw } from 'lucide-react';
+import type { GameEngine } from '../game/engine/GameEngine';
 import { getMissionById } from '../data/missions';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore, useHud } from '../store/useGameStore';
 import { HudOverlay } from './HudOverlay';
 import { MobileControls } from './MobileControls';
+import { checkWebGL } from './Renderer';
+import { useLanguage } from './UI';
 
-export function GameViewport() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const engineRef = useRef<GameEngine | null>(null);
+const statuses = [
+  'Loading driving engine',
+  'Starting WebGL',
+  'Loading physics',
+  'Building roads and signs',
+  'Preparing traffic',
+  'Rendering first frame',
+];
+const bengali = [
+  'গেম লোড হচ্ছে',
+  'ওয়েবজিএল চালু হচ্ছে',
+  'ফিজিক্স লোড হচ্ছে',
+  'রাস্তা তৈরি হচ্ছে',
+  'গাড়ি তৈরি হচ্ছে',
+  'দৃশ্য তৈরি হচ্ছে',
+];
 
-  const {
-    screen,
-    selectedMissionId,
-    selectedDifficulty,
-    selectedVehicleId,
-    activeMode,
-    activeSeed,
-    runNonce,
-    settings,
-    winStreak,
-    ghosts,
-    setScreen,
-    setHud,
-    recordResult,
-    registerTeaStallDiscovery,
-    registerShortcutDiscovery,
-  } = useGameStore();
+export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
+  const container = useRef<HTMLDivElement>(null);
+  const engine = useRef<GameEngine | null>(null);
+  const { screen, settings, selectedMissionId, setScreen } = useGameStore();
+  const { bn, t } = useLanguage();
+  const [stage, setStage] = useState(0);
+  const [count, setCount] = useState(4);
+  const [portrait, setPortrait] = useState(
+    () => matchMedia('(orientation:portrait) and (max-width: 900px)').matches,
+  );
+  const mission = getMissionById(selectedMissionId);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-    const mission = getMissionById(selectedMissionId);
-    const engine = new GameEngine(
-      containerRef.current,
-      {
-        mission,
-        mode: activeMode,
-        difficulty: selectedDifficulty,
-        vehicleId: selectedVehicleId,
-        seed: activeSeed,
-        settings,
-        winStreak,
-        ghostPlayback: ghosts[mission.id],
-      },
-      {
-        onHudUpdate: (snap) => setHud(snap),
-        onMissionComplete: (res, ghostData) => {
-          recordResult(res, ghostData);
-        },
-        onPauseToggle: () => {
-          const cur = useGameStore.getState().screen;
-          if (cur === 'playing') setScreen('paused');
-          else if (cur === 'paused') setScreen('playing');
-        },
-        onTeaStallDiscovered: () => {
-          registerTeaStallDiscovery();
-        },
-        onShortcutDiscovered: () => {
-          registerShortcutDiscovery();
-        },
-      }
-    );
-
-    engineRef.current = engine;
-    engine.init().catch((err) => {
-      console.error('GameEngine failed to initialize:', err);
-    });
-
-    return () => {
-      engine.dispose();
-      engineRef.current = null;
+    const query = matchMedia('(orientation:portrait) and (max-width: 900px)');
+    const rotate = () => setPortrait(query.matches);
+    const hide = () => {
+      if (document.hidden && useGameStore.getState().screen === 'playing') setScreen('paused');
     };
-    // Intentionally re-init only when a new run starts
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runNonce]);
-
+    query.addEventListener('change', rotate);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      query.removeEventListener('change', rotate);
+      document.removeEventListener('visibilitychange', hide);
+    };
+  }, [setScreen]);
   useEffect(() => {
-    engineRef.current?.setPaused(screen !== 'playing');
-  }, [screen]);
-
-  useEffect(() => {
-    engineRef.current?.updateSettings(settings);
-  }, [settings]);
-
+    let active = true;
+    useHud.setState({ snapshot: null });
+    const timeout = setTimeout(() => {
+      if (active && !document.hidden) fail(Error('Loading timed out'));
+    }, 30000);
+    async function start() {
+      await Promise.resolve();
+      if (!active) return;
+      checkWebGL();
+      const { GameEngine } = await import('../game/engine/GameEngine');
+      if (!active || !container.current) return;
+      setStage(1);
+      const s = useGameStore.getState();
+      const game = new GameEngine(
+        container.current,
+        {
+          mission,
+          mode: s.activeMode,
+          difficulty: s.selectedDifficulty,
+          vehicleId: s.selectedVehicleId,
+          seed: s.activeSeed,
+          settings: s.settings,
+          winStreak: s.winStreak,
+          ghostPlayback: s.ghosts[mission.id],
+        },
+        {
+          onStage: (n) => {
+            if (active) setStage(n);
+          },
+          onFailure: fail,
+          onCountdown: (n) => {
+            if (n === 3) s.markWatched(mission.id);
+            setCount(n);
+          },
+          onHudUpdate: (snapshot) => useHud.setState({ snapshot }),
+          onMissionComplete: s.recordResult,
+          onPauseToggle: () => {
+            if (useGameStore.getState().screen === 'playing') setScreen('paused');
+          },
+          onTeaStallDiscovered: s.registerTeaStallDiscovery,
+          onShortcutDiscovered: s.registerShortcutDiscovery,
+        },
+      );
+      engine.current = game;
+      if (mission.id === 'mission_01' || (s.settings.skipIntros && s.watched.includes(mission.id)))
+        game.skipIntro(s.cinematicCountdown);
+      await game.init();
+      clearTimeout(timeout);
+    }
+    start().catch((e) => {
+      if (active) fail(e);
+    });
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      engine.current?.dispose();
+      engine.current = null;
+    };
+  }, [fail]);
+  useEffect(() => engine.current?.setPaused(portrait || screen !== 'playing'), [screen, portrait, stage]);
+  useEffect(() => engine.current?.updateSettings(settings), [settings]);
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
-      {screen === 'playing' && (
-        <>
-          <HudOverlay onPause={() => setScreen('paused')} />
-          <MobileControls
-            onTouch={(partial) => engineRef.current?.setTouchInput(partial)}
-            onHorn={() => engineRef.current?.triggerHorn()}
-          />
-        </>
-      )}
+    <div className="viewport">
+      <div className="scene" ref={container} />
+      {screen === 'playing' &&
+        (portrait ? (
+          <div className="overlay">
+            <section className="compact">
+              <RotateCw />
+              <h2>{bn ? 'ফোন ঘুরিয়ে নিন' : 'Rotate to landscape'}</h2>
+              <p>{bn ? 'খেলা আপাতত বন্ধ আছে।' : 'Your chase is paused until you rotate your device.'}</p>
+              <button className="btn" onClick={() => setScreen('menu')}>
+                {t.mainMenu}
+              </button>
+            </section>
+          </div>
+        ) : stage < 6 ? (
+          <div role="status" className="loading">
+            <h2>{bn ? mission.titleBn : mission.titleEn}</h2>
+            <progress value={stage} max="6" />
+            <span>
+              {(bn ? bengali : statuses)[stage]} · {stage}/6
+            </span>
+          </div>
+        ) : count > 0 ? (
+          <div className={'intro ' + (count < 4 ? 'closing' : '')}>
+            {count === 4 ? (
+              <>
+                <button className="btn" onClick={() => engine.current?.skipIntro()}>
+                  {bn ? 'স্কিপ' : 'Skip intro'}
+                  <SkipForward />
+                </button>
+                <section>
+                  <small>{bn ? mission.locationBn : mission.locationEn}</small>
+                  <h2>{bn ? mission.titleBn : mission.titleEn}</h2>
+                </section>
+                <p>{bn ? mission.objectiveBn : mission.objectiveEn}</p>
+              </>
+            ) : (
+              <strong key={count}>{count}</strong>
+            )}
+          </div>
+        ) : (
+          <>
+            <HudOverlay onPause={() => setScreen('paused')} />
+            <MobileControls
+              onTouch={(input) => engine.current?.setTouchInput(input)}
+              onHorn={() => engine.current?.triggerHorn()}
+            />
+          </>
+        ))}
     </div>
   );
 }

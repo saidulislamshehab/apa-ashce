@@ -1,146 +1,170 @@
 import { useState } from 'react';
-import { RotateCcw, Home, Star, Send, Share2, Award, ArrowRight } from 'lucide-react';
+import { Trophy, Home, RotateCcw, ArrowRight, Send, Award } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
-import { LOCALES } from '../data/locales';
-import { CAMPAIGN_MISSIONS } from '../data/missions';
+import { VEHICLE_MAP } from '../data/vehicles';
+import { CAMPAIGN_MISSIONS, getMissionById } from '../data/missions';
+import { EASTER_EGGS } from '../data/easterEggs';
 import { submitScore } from '../services/api';
+import { useLanguage, Stars, CopyScore } from './UI';
 
 export function ResultModal() {
-  const { settings, lastResult, username, setUsername, restartGame, startGame, setScreen } = useGameStore();
-  const t = LOCALES[settings.language];
-  const [submitting, setSubmitting] = useState(false);
-  const [submitMsg, setSubmitMsg] = useState<string | null>(null);
-  const [shared, setShared] = useState(false);
-
-  if (!lastResult) return null;
-
-  const currentIdx = CAMPAIGN_MISSIONS.findIndex((m) => m.id === lastResult.missionId);
-  const nextMission = currentIdx >= 0 && currentIdx < CAMPAIGN_MISSIONS.length - 1 ? CAMPAIGN_MISSIONS[currentIdx + 1] : null;
-
-  const handleSubmit = async () => {
-    if (!username.trim()) return;
-    setSubmitting(true);
-    const res = await submitScore(username.trim(), lastResult);
-    setSubmitting(false);
-    setSubmitMsg(res.ok ? `Submitted! Rank #${res.rank ?? '?'} (${res.verified ? 'Verified' : 'Recorded'})` : res.message || 'Saved locally');
+  const { lastResult: r, username, setUsername, restartGame, startGame, setScreen } = useGameStore();
+  const { bn, t } = useLanguage();
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState('');
+  const [sent, setSent] = useState(false);
+  if (!r) return null;
+  const mission = getMissionById(r.missionId);
+  const next = r.won && r.mode === 'campaign' ? CAMPAIGN_MISSIONS[mission.number] : undefined;
+  const b = r.breakdown;
+  const reasons = {
+    timeout: bn ? 'সময় শেষ' : 'Time up',
+    escaped: t.defeat,
+    fuel_out: bn ? 'জ্বালানি শেষ' : 'Out of fuel',
+    wrecked: bn ? 'গাড়ি বিকল' : 'Car wrecked',
+    takedown: t.victory,
+    aborted: t.defeat,
   };
-
-  const handleShare = () => {
-    const text = `APA ASHCE? — ${lastResult.won ? 'TARGET STOPPED!' : 'Almost caught!'} Score: ${lastResult.score.toLocaleString()} | ${lastResult.difficulty.toUpperCase()} | ${lastResult.timeSec}s`;
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setShared(true);
-    setTimeout(() => setShared(false), 2000);
-  };
-
+  const labels = bn
+    ? [
+        'মিশন ও সময়',
+        'গাড়ির হেলথ',
+        'আঘাত',
+        'নিয়ার মিস',
+        'ড্রিফট',
+        'নির্ভুলতা ও জয়ের ধারা',
+        'চেকপয়েন্ট',
+        'সংঘর্ষ',
+        'কঠিনতা',
+      ]
+    : [
+        'Completion & time',
+        'Durability',
+        'Target hits',
+        'Near misses',
+        'Drift',
+        'Precision & streak',
+        'Checkpoints',
+        'Collisions',
+        'Difficulty',
+      ];
+  const values = [
+    b.baseCompletion + b.timeBonus,
+    b.durabilityBonus,
+    b.targetHitBonus,
+    b.avoidedTrafficBonus,
+    b.driftBonus,
+    b.precisionBonus + b.streakBonus,
+    b.checkpointBonus,
+    -b.collisionPenalty || 0,
+    '×' + b.difficultyMultiplier,
+  ];
+  const rewards = [
+    ...r.newlyUnlockedVehicles.map((id) => (bn ? VEHICLE_MAP[id].nameBn : VEHICLE_MAP[id].nameEn)),
+    ...EASTER_EGGS.filter((e) => r.newlyUnlockedAchievements.includes(e.id)).map((e) =>
+      bn ? e.titleBn : e.titleEn,
+    ),
+  ];
   return (
-    <div className="overlay-screen">
-      <div
-        className="glass-panel scroll-y"
-        style={{ width: '100%', maxWidth: 580, maxHeight: '90vh', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
-      >
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 6 }}>
-            {[1, 2, 3].map((s) => (
-              <Star
-                key={s}
-                size={28}
-                fill={lastResult.stars >= s ? '#facc15' : 'none'}
-                color={lastResult.stars >= s ? '#facc15' : '#475569'}
-              />
+    <div className="overlay">
+      <section className={'panel result ' + (r.won ? 'win' : 'loss')}>
+        <div className="panel-body">
+          <div className="summary">
+            <small>
+              {bn ? mission.titleBn : mission.titleEn} · {t[r.difficulty]}{' '}
+              {r.mode === 'endless' && ' · W' + r.endlessWave}
+            </small>
+            <h2>{reasons[r.reason]}</h2>
+            {r.won && <Stars count={r.stars} />}
+            <strong>
+              {r.score.toLocaleString()} <small>{bn ? 'পয়েন্ট' : 'PTS'}</small>
+            </strong>
+            <p>
+              {r.timeSec.toFixed(2)}s · {r.distanceM.toLocaleString()} m
+            </p>
+            {r.isPersonalBest && <b>{bn ? 'নতুন রেকর্ড' : 'New personal best'}</b>}
+            <small>
+              {bn ? 'আগের সেরা' : 'Previous best'} · {r.previousBest?.toLocaleString() ?? '—'}
+            </small>
+            {rewards.length > 0 && (
+              <p>
+                <Award /> {rewards.join(' · ')}
+              </p>
+            )}
+          </div>
+          <div className="breakdown">
+            {values.map((v, i) => (
+              <div className="pair" key={i}>
+                <span>{labels[i]}</span>
+                <b>{v.toLocaleString()}</b>
+              </div>
             ))}
           </div>
-          <h2
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '2.1rem',
-              fontWeight: 800,
-              color: lastResult.won ? '#86efac' : '#fda4af',
-            }}
-          >
-            {lastResult.won ? t.victory : t.defeat}
-          </h2>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#fde047' }}>
-            {lastResult.score.toLocaleString()} PTS
-            {lastResult.isPersonalBest && <span className="badge badge-gold" style={{ marginLeft: 8 }}>NEW PB!</span>}
+          <div className="submit">
+            <input
+              type="text"
+              aria-label={t.usernamePlaceholder}
+              placeholder={t.usernamePlaceholder}
+              maxLength={20}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+            <button
+              className="btn"
+              disabled={sending || sent || username.trim().length < 2}
+              onClick={async () => {
+                setSending(true);
+                const response = await submitScore(username.trim(), r);
+                setSending(false);
+                setSent(response.ok);
+                setMessage(
+                  response.ok
+                    ? (bn ? 'স্কোর পাঠানো হয়েছে' : 'Submitted') +
+                        (response.verified && response.rank ? ' · #' + response.rank : '')
+                    : response.message || 'Offline',
+                );
+              }}
+            >
+              <Send />
+              {sending ? '…' : t.submitScore}
+            </button>
+            <CopyScore
+              text={
+                'APA ASHCE? · ' +
+                reasons[r.reason] +
+                ' · ' +
+                r.score.toLocaleString() +
+                ' · ' +
+                r.difficulty +
+                ' · ' +
+                r.timeSec +
+                's'
+              }
+            />
+            {message && <p role="status">{message}</p>}
           </div>
         </div>
-
-        {/* Score Breakdown */}
-        <div className="hud-card" style={{ padding: '0.85rem', display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.3rem 1rem', fontSize: '0.84rem' }}>
-          <span>Completion & Time Bonus</span>
-          <span style={{ color: '#86efac' }}>+{(lastResult.breakdown.baseCompletion + lastResult.breakdown.timeBonus).toLocaleString()}</span>
-          <span>Durability ({lastResult.remainingHpPct}%)</span>
-          <span>+{lastResult.breakdown.durabilityBonus}</span>
-          <span>Target Hits ({lastResult.targetHits})</span>
-          <span>+{lastResult.breakdown.targetHitBonus}</span>
-          <span>Near Misses ({lastResult.nearMisses})</span>
-          <span>+{lastResult.breakdown.avoidedTrafficBonus}</span>
-          <span>Drift Bonus</span>
-          <span>+{lastResult.breakdown.driftBonus}</span>
-          <span>Precision & Streak</span>
-          <span>+{lastResult.breakdown.precisionBonus + lastResult.breakdown.streakBonus}</span>
-          <span>Collision Penalties ({lastResult.civilianHits} civ, {lastResult.decoyHits} decoy)</span>
-          <span style={{ color: '#fb7185' }}>-{lastResult.breakdown.collisionPenalty}</span>
-          <span style={{ fontWeight: 700, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 4 }}>Difficulty Multiplier</span>
-          <span style={{ fontWeight: 700, color: '#fde047', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 4 }}>
-            x{lastResult.breakdown.difficultyMultiplier}
-          </span>
-        </div>
-
-        {(lastResult.newlyUnlockedAchievements.length > 0 || lastResult.newlyUnlockedVehicles.length > 0) && (
-          <div className="hud-card" style={{ padding: '0.7rem', borderColor: 'rgba(250,204,21,0.5)', fontSize: '0.82rem' }}>
-            <div style={{ fontWeight: 800, color: '#facc15', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Award size={16} /> New Unlocks!
-            </div>
-            {lastResult.newlyUnlockedVehicles.length > 0 && (
-              <div>Vehicles: {lastResult.newlyUnlockedVehicles.join(', ')}</div>
-            )}
-            {lastResult.newlyUnlockedAchievements.length > 0 && (
-              <div>Achievements: {lastResult.newlyUnlockedAchievements.join(', ')}</div>
-            )}
-          </div>
-        )}
-
-        {/* Submit Online Score */}
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder={t.usernamePlaceholder}
-            maxLength={20}
-            style={{
-              flex: 1,
-              minWidth: 160,
-              padding: '0.6rem 0.8rem',
-              borderRadius: 10,
-              border: '1px solid rgba(255,255,255,0.2)',
-              background: 'rgba(0,0,0,0.35)',
-              color: 'white',
-            }}
-          />
-          <button className="btn btn-green" disabled={submitting} onClick={handleSubmit}>
-            <Send size={15} /> {submitting ? 'Sending...' : t.submitScore}
+        <div className="actions">
+          <button className="btn primary" onClick={restartGame}>
+            <RotateCcw />
+            {bn ? 'আবার খেলুন' : 'Retry'}
           </button>
-          <button className="btn" onClick={handleShare}>
-            <Share2 size={15} /> {shared ? 'Copied!' : t.share}
-          </button>
-        </div>
-        {submitMsg && <div style={{ fontSize: '0.8rem', color: '#86efac', textAlign: 'center' }}>{submitMsg}</div>}
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.55rem' }}>
-          <button className="btn btn-primary" onClick={restartGame}>
-            <RotateCcw size={16} /> {t.restart}
-          </button>
-          {lastResult.won && nextMission && (
-            <button className="btn btn-green" onClick={() => startGame('campaign', nextMission.id)}>
-              Next M{nextMission.number} <ArrowRight size={16} />
+          {next && (
+            <button className="btn" onClick={() => startGame('campaign', next.id)}>
+              {bn ? 'পরবর্তী মিশন' : 'Next mission'}
+              <ArrowRight />
             </button>
           )}
+          <button className="btn" onClick={() => setScreen('leaderboard')}>
+            <Trophy />
+            {t.leaderboard}
+          </button>
           <button className="btn" onClick={() => setScreen('menu')}>
-            <Home size={16} /> {t.mainMenu}
+            <Home />
+            {t.mainMenu}
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
