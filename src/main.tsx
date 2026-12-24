@@ -1,39 +1,33 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { StartupIntro } from './components/StartupIntro';
 import './index.css';
+import './startup.css';
 
-// The first paint lives in index.html and never depends on WebGL or WASM.
-async function boot() {
-  const status = document.querySelector('#boot span')!;
-  const progress = document.querySelector<HTMLProgressElement>('#boot progress')!;
-  const backdrop = new Image();
-  backdrop.src = '/assets/backgrounds/dhaka.webp';
-  const assets = [
-    backdrop.decode(),
-    document.fonts.load('400 64px Anton'),
-    document.fonts.load('700 20px "Barlow Condensed"'),
-    document.fonts.load('700 18px "Hind Siliguri"', 'বাংলা'),
-  ];
-  progress.max = assets.length;
-  progress.value = 0;
-  const ready = Promise.allSettled(
-    assets.map((asset) =>
-      asset.finally(() => {
-        progress.value++;
-        status.textContent = 'Preparing menu · ' + progress.value + ' / ' + assets.length;
-      }),
-    ),
-  );
-  // Never strand players on the loader if an optional font or image stalls.
-  await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 2500))]);
-  ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
-  );
+const sessionKey = 'apa-ashce:startup-seen';
+let firstVisit = true;
+// Decide once per document, outside React's strict-mode effect replay.
+try {
+  firstVisit = !sessionStorage.getItem(sessionKey);
+  if (firstVisit) sessionStorage.setItem(sessionKey, '1');
+} catch {
+  // Storage may be disabled. The startup still runs only once per document.
 }
 
-boot().catch(() => {
-  document.querySelector('#boot span')!.textContent = 'Could not start the game. Please reload.';
-});
+// Start downloads straight away. A delayed image or font must never hold up Skip.
+const backdrop = new Image();
+backdrop.src = '/assets/backgrounds/dhaka.webp';
+void Promise.allSettled([
+  backdrop.decode(),
+  document.fonts.load('700 64px "Hind Siliguri"', 'আপা আসছে?'),
+  document.fonts.load('500 18px "Hind Siliguri"', 'বাংলা'),
+  document.fonts.load('700 20px "Barlow Condensed"'),
+  document.fonts.load('400 64px Anton'),
+]);
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    {firstVisit ? <StartupIntro><App /></StartupIntro> : <App />}
+  </React.StrictMode>,
+);
