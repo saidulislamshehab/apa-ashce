@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210" width="320" height="210">
+  <!-- Ground shadow -->
+  <ellipse cx="160" cy="190" rx="134" ry="14" fill="#173a25" opacity="0.28"/>
+
+  <!-- Comical exhaust puffs behind car -->
+  <circle cx="28" cy="158" r="14" fill="#ffffff" opacity="0.82"/>
+  <circle cx="10" cy="146" r="10" fill="#e9ecef" opacity="0.72"/>
+
+  <!-- Tiny fluttering VIP flag on front hood -->
+  <line x1="278" y1="108" x2="278" y2="66" stroke="#1b1b1b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M278 68 Q298 62 312 72 Q296 82 278 86 Z" fill="#f4c430" stroke="#1b1b1b" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="292" cy="75" r="4" fill="#e63946"/>
+
+  <!-- New grumpy purple-dress Apa scowling & shaking walking stick inside VIP convertible! -->
+  <g transform="translate(88, 12)">
+    <!-- Grey-blue hair bun -->
+    <ellipse cx="62" cy="18" rx="18" ry="10" fill="#9fb3ce" stroke="#141414" stroke-width="5"/>
+    <!-- Rounded purple shoulders -->
+    <path d="M18 98 C18 60, 40 46, 62 46 C92 46, 114 60, 116 98 Z"
+          fill="#8f688d" stroke="#141414" stroke-width="6"/>
+    <!-- Scalloped pink collar -->
+    <path d="M36 62 Q48 76 62 66 Q76 76 88 62" fill="#e6a1c7" stroke="#141414" stroke-width="3.5"/>
+    <!-- Walking stick raised angrily! -->
+    <g transform="translate(114, 34) rotate(22)">
+      <rect x="-4" y="-22" width="10" height="72" rx="4" fill="#f5dc78" stroke="#141414" stroke-width="5"/>
+      <circle cx="2" cy="40" r="10" fill="#ffe2bd" stroke="#141414" stroke-width="4.5"/>
+    </g>
+    <!-- Head -->
+    <ellipse cx="62" cy="44" rx="34" ry="26" fill="#ffe2bd" stroke="#141414" stroke-width="5"/>
+    <!-- Big angry eyes -->
+    <ellipse cx="51" cy="39" rx="9" ry="8" fill="#ffffff" stroke="#141414" stroke-width="3"/>
+    <ellipse cx="73" cy="39" rx="9" ry="8" fill="#ffffff" stroke="#141414" stroke-width="3"/>
+    <circle cx="53" cy="40" r="3.5" fill="#141414"/>
+    <circle cx="71" cy="40" r="3.5" fill="#141414"/>
+    <!-- Thick grumpy unibrow -->
+    <path d="M38 30 L62 39 L86 30" fill="none" stroke="#141414" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Nose & scowl -->
+    <path d="M58 42 C50 49, 52 58, 62 59 C72 58, 74 49, 66 42" fill="#ffe2bd" stroke="#141414" stroke-width="3"/>
+    <path d="M52 62 Q62 66 72 62" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Windshield frame -->
+  <path d="M210 108 L232 68" stroke="#1b1b1b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M210 108 L232 68" stroke="#90e0ef" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Oversized red & gold cartoon VIP car body -->
+  <path d="M48 158 L48 122 Q48 106 68 106 L256 106 Q284 106 286 132 L288 158 Z"
+        fill="#e63946" stroke="#1b1b1b" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Gold racing stripe -->
+  <rect x="52" y="130" width="232" height="12" fill="#f4c430" stroke="#1b1b1b" stroke-width="3"/>
+  <!-- Headlight -->
+  <ellipse cx="282" cy="134" rx="10" ry="12" fill="#ffe066" stroke="#1b1b1b" stroke-width="3.5"/>
+  <!-- Cute bumper -->
+  <rect x="274" y="148" width="24" height="12" rx="6" fill="#e9ecef" stroke="#1b1b1b" stroke-width="3.5"/>
+  <rect x="38" y="148" width="20" height="12" rx="6" fill="#e9ecef" stroke="#1b1b1b" stroke-width="3.5"/>
+  <!-- VIP Door badge -->
+  <rect x="132" y="122" width="54" height="28" rx="7" fill="#fffdf0" stroke="#1b1b1b" stroke-width="3.5"/>
+  <text x="159" y="142" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="16" font-weight="900" fill="#006a4e">VIP</text>
+
+  <!-- Bouncy cartoon rear wheel -->
+  <g transform="translate(96, 166)">
+    <circle cx="0" cy="0" r="26" fill="#2b2d42" stroke="#1b1b1b" stroke-width="4.5"/>
+    <circle cx="0" cy="0" r="14" fill="#f4c430" stroke="#1b1b1b" stroke-width="3.5"/>
+    <circle cx="0" cy="0" r="5" fill="#1b1b1b"/>
+  </g>
+
+  <!-- Bouncy cartoon front wheel -->
+  <g transform="translate(232, 166)">
+    <circle cx="0" cy="0" r="26" fill="#2b2d42" stroke="#1b1b1b" stroke-width="4.5"/>
+    <circle cx="0" cy="0" r="14" fill="#f4c430" stroke="#1b1b1b" stroke-width="3.5"/>
+    <circle cx="0" cy="0" r="5" fill="#1b1b1b"/>
+  </g>
+</svg>

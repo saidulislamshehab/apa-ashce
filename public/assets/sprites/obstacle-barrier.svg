@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 86" width="130" height="86">
+  <!-- Ground shadow -->
+  <ellipse cx="65" cy="76" rx="58" ry="8" fill="#1b1b1b" opacity="0.24"/>
+  <!-- Support legs -->
+  <rect x="20" y="42" width="12" height="34" rx="4" fill="#6c757d" stroke="#1b1b1b" stroke-width="4"/>
+  <rect x="98" y="42" width="12" height="34" rx="4" fill="#6c757d" stroke="#1b1b1b" stroke-width="4"/>
+  <!-- Striped red/white wooden barrier plank -->
+  <rect x="8" y="20" width="114" height="28" rx="7" fill="#ffffff" stroke="#1b1b1b" stroke-width="4.5"/>
+  <path d="M22 21 L42 21 L30 47 L12 47 Z" fill="#e63946"/>
+  <path d="M58 21 L78 21 L66 47 L46 47 Z" fill="#e63946"/>
+  <path d="M94 21 L114 21 L102 47 L82 47 Z" fill="#e63946"/>
+  <rect x="8" y="20" width="114" height="28" rx="7" fill="none" stroke="#1b1b1b" stroke-width="4.5"/>
+  <!-- Cute yellow blinking beacon lights -->
+  <circle cx="24" cy="14" r="7" fill="#ffe066" stroke="#1b1b1b" stroke-width="3"/>
+  <circle cx="106" cy="14" r="7" fill="#ffe066" stroke="#1b1b1b" stroke-width="3"/>
+</svg>

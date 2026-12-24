@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 320" width="260" height="320">
+  <!-- Ground shadow -->
+  <ellipse cx="130" cy="296" rx="68" ry="13" fill="#173a25" opacity="0.28"/>
+
+  <!-- Sandals -->
+  <ellipse cx="108" cy="288" rx="18" ry="8" fill="#8d5524" stroke="#1b1b1b" stroke-width="3.5"/>
+  <ellipse cx="152" cy="288" rx="18" ry="8" fill="#8d5524" stroke="#1b1b1b" stroke-width="3.5"/>
+  <path d="M98 286 Q108 278 118 286" fill="none" stroke="#1b1b1b" stroke-width="3"/>
+  <path d="M142 286 Q152 278 162 286" fill="none" stroke="#1b1b1b" stroke-width="3"/>
+
+  <!-- Ankles -->
+  <rect x="102" y="266" width="14" height="20" rx="5" fill="#d99463" stroke="#1b1b1b" stroke-width="3.5"/>
+  <rect x="144" y="266" width="14" height="20" rx="5" fill="#d99463" stroke="#1b1b1b" stroke-width="3.5"/>
+
+  <!-- Colorful Bangladeshi casual jeans/trouser (folded cuff) -->
+  <path d="M92 214 L168 214 L166 268 L134 268 L130 238 L126 268 L94 268 Z"
+        fill="#1d3557" stroke="#1b1b1b" stroke-width="4.5" stroke-linejoin="round"/>
+  <rect x="93" y="260" width="34" height="10" rx="3" fill="#457b9d" stroke="#1b1b1b" stroke-width="3"/>
+  <rect x="133" y="260" width="34" height="10" rx="3" fill="#457b9d" stroke="#1b1b1b" stroke-width="3"/>
+
+  <!-- Bright friendly green T-shirt -->
+  <path d="M88 150 Q130 138 172 150 L178 218 Q130 228 82 218 Z"
+        fill="#00a878" stroke="#1b1b1b" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Cute red/yellow chest stripe -->
+  <rect x="85" y="182" width="90" height="10" fill="#e63946" stroke="#1b1b1b" stroke-width="2.5"/>
+  <rect x="84" y="192" width="92" height="6" fill="#f4c430"/>
+
+  <!-- Signature red/green Bangladeshi gamcha scarf draped playfully around neck -->
+  <path d="M102 146 Q130 166 158 146 L166 174 Q130 192 94 174 Z"
+        fill="#e63946" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M108 154 L152 154 M102 166 L158 166" stroke="#f4c430" stroke-width="3.5" stroke-dasharray="6 4"/>
+  <!-- Hanging tail -->
+  <rect x="148" y="164" width="16" height="44" rx="4" transform="rotate(-6 148 164)"
+        fill="#e63946" stroke="#1b1b1b" stroke-width="3.5"/>
+  <path d="M148 184 L164 182 M150 196 L166 194" stroke="#f4c430" stroke-width="3"/>
+
+  <!-- Left arm raised with friendly thumbs-up -->
+  <path d="M90 158 C68 164, 54 150, 48 130"
+        fill="none" stroke="#1b1b1b" stroke-width="19" stroke-linecap="round"/>
+  <path d="M90 158 C68 164, 54 150, 48 130"
+        fill="none" stroke="#d99463" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="48" cy="126" r="10.5" fill="#d99463" stroke="#1b1b1b" stroke-width="3.5"/>
+  <!-- Thumb up -->
+  <path d="M52 118 L54 106" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round"/>
+  <path d="M52 118 L54 106" stroke="#d99463" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Right arm energetic fist pump -->
+  <path d="M170 158 C192 166, 206 156, 212 138"
+        fill="none" stroke="#1b1b1b" stroke-width="19" stroke-linecap="round"/>
+  <path d="M170 158 C192 166, 206 156, 212 138"
+        fill="none" stroke="#d99463" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="214" cy="134" r="11" fill="#d99463" stroke="#1b1b1b" stroke-width="3.5"/>
+
+  <!-- Neck -->
+  <rect x="118" y="128" width="24" height="22" rx="8" fill="#d99463" stroke="#1b1b1b" stroke-width="4"/>
+
+  <!-- Ears -->
+  <circle cx="86" cy="96" r="10" fill="#d99463" stroke="#1b1b1b" stroke-width="3.5"/>
+  <circle cx="174" cy="96" r="10" fill="#d99463" stroke="#1b1b1b" stroke-width="3.5"/>
+
+  <!-- Friendly round cartoon head -->
+  <ellipse cx="130" cy="94" rx="44" ry="42" fill="#d99463" stroke="#1b1b1b" stroke-width="4.5"/>
+
+  <!-- Fun spiky cartoon hair -->
+  <path d="M84 86 C82 48, 108 32, 134 38 C144 28, 160 32, 164 46 C176 50, 180 70, 176 86
+           C164 68, 146 60, 128 62 C110 64, 94 72, 84 86 Z"
+        fill="#231f20" stroke="#1b1b1b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Cute yellow/green headband -->
+  <path d="M87 72 Q130 58 173 72" fill="none" stroke="#f4c430" stroke-width="8" stroke-linecap="round"/>
+  <path d="M87 72 Q130 58 173 72" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Expressive cheerful eyebrows -->
+  <path d="M101 76 Q114 68 124 76" fill="none" stroke="#1b1b1b" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M136 76 Q146 68 159 76" fill="none" stroke="#1b1b1b" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Big sparkling eyes -->
+  <ellipse cx="112" cy="92" rx="10" ry="11" fill="#ffffff" stroke="#1b1b1b" stroke-width="3.5"/>
+  <ellipse cx="148" cy="92" rx="10" ry="11" fill="#ffffff" stroke="#1b1b1b" stroke-width="3.5"/>
+  <circle cx="114" cy="92" r="5" fill="#1b1b1b"/>
+  <circle cx="150" cy="92" r="5" fill="#1b1b1b"/>
+  <circle cx="116" cy="89" r="2" fill="#ffffff"/>
+  <circle cx="152" cy="89" r="2" fill="#ffffff"/>
+
+  <!-- Blush -->
+  <ellipse cx="99" cy="108" rx="7" ry="4" fill="#ff758f" opacity="0.5"/>
+  <ellipse cx="161" cy="108" rx="7" ry="4" fill="#ff758f" opacity="0.5"/>
+
+  <!-- Big goofy happy grin -->
+  <path d="M110 110 Q130 132 150 110 Z" fill="#ffffff" stroke="#1b1b1b" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M118 119 Q130 124 142 119" fill="none" stroke="#e63946" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 80" width="110" height="80">
+  <ellipse cx="55" cy="68" rx="44" ry="8" fill="#1b1b1b" opacity="0.22"/>
+  <!-- Top stem -->
+  <rect x="49" y="14" width="12" height="14" rx="4" fill="#6f4518" stroke="#1b1b1b" stroke-width="3.5"/>
+  <!-- Left peel flap -->
+  <path d="M52 26 C34 32, 16 48, 12 64 C28 60, 44 52, 54 38 Z"
+        fill="#ffe066" stroke="#1b1b1b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Center peel flap -->
+  <path d="M46 28 C44 46, 48 60, 56 68 C64 60, 66 46, 62 28 Z"
+        fill="#f4c430" stroke="#1b1b1b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Right peel flap -->
+  <path d="M58 26 C76 32, 94 48, 98 64 C82 60, 66 52, 56 38 Z"
+        fill="#ffe066" stroke="#1b1b1b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Brown tips -->
+  <circle cx="14" cy="62" r="4.5" fill="#6f4518" stroke="#1b1b1b" stroke-width="2"/>
+  <circle cx="96" cy="62" r="4.5" fill="#6f4518" stroke="#1b1b1b" stroke-width="2"/>
+  <circle cx="56" cy="66" r="4" fill="#6f4518" stroke="#1b1b1b" stroke-width="2"/>
+</svg>

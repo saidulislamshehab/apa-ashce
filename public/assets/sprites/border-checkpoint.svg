@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260" width="320" height="260">
+  <!-- Ground shadow -->
+  <ellipse cx="160" cy="244" rx="134" ry="14" fill="#1b4332" opacity="0.25"/>
+
+  <!-- Side banana plant leaves -->
+  <g transform="translate(268, 180)">
+    <path d="M0 58 Q10 20 22 0" stroke="#2d6a4f" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M12 22 C36 0, 54 10, 48 26 C36 22, 22 24, 12 22 Z" fill="#52b788" stroke="#1b1b1b" stroke-width="3"/>
+    <path d="M12 24 C-12 2, -24 14, -14 30 C-4 24, 4 24, 12 24 Z" fill="#40916c" stroke="#1b1b1b" stroke-width="3"/>
+    <rect x="-12" y="42" width="24" height="20" rx="4" fill="#c85a32" stroke="#1b1b1b" stroke-width="3.5"/>
+  </g>
+
+  <!-- Booth platform base -->
+  <rect x="44" y="226" width="224" height="18" rx="6" fill="#6c757d" stroke="#1b1b1b" stroke-width="4"/>
+
+  <!-- Booth walls (cream with green stripe) -->
+  <rect x="58" y="88" width="196" height="140" rx="8" fill="#fefae0" stroke="#1b1b1b" stroke-width="4.5"/>
+  <!-- Bottom green wainscot -->
+  <rect x="58" y="168" width="196" height="60" fill="#008c61" stroke="#1b1b1b" stroke-width="4"/>
+  <!-- Yellow accent trim -->
+  <rect x="58" y="162" width="196" height="10" fill="#f4c430" stroke="#1b1b1b" stroke-width="3"/>
+
+  <!-- Checkpoint window -->
+  <rect x="82" y="108" width="84" height="58" rx="8" fill="#90e0ef" stroke="#1b1b1b" stroke-width="4"/>
+  <!-- Window reflection -->
+  <path d="M92 152 L116 116 L128 116 L104 152 Z" fill="#ffffff" opacity="0.55"/>
+  <!-- Window counter ledge -->
+  <rect x="74" y="160" width="100" height="11" rx="4" fill="#bc6c25" stroke="#1b1b1b" stroke-width="3.5"/>
+
+  <!-- Cartoon door -->
+  <rect x="184" y="114" width="52" height="114" rx="6" fill="#dda15e" stroke="#1b1b1b" stroke-width="4"/>
+  <rect x="194" y="128" width="32" height="34" rx="4" fill="#90e0ef" stroke="#1b1b1b" stroke-width="3"/>
+  <circle cx="194" cy="178" r="4.5" fill="#f4c430" stroke="#1b1b1b" stroke-width="2.5"/>
+
+  <!-- Sloped corrugated red tin roof -->
+  <polygon points="28,94 64,54 248,54 284,94" fill="#d62828" stroke="#1b1b1b" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Roof ribs -->
+  <path d="M88 54 L70 94 M124 54 L114 94 M160 54 L160 94 M196 54 L206 94 M232 54 L250 94"
+        stroke="#9b1d1d" stroke-width="3"/>
+  <!-- Roof fascia trim -->
+  <rect x="26" y="88" width="260" height="12" rx="5" fill="#f4c430" stroke="#1b1b1b" stroke-width="4"/>
+
+  <!-- Cute flag pole on roof -->
+  <line x1="234" y1="54" x2="234" y2="8" stroke="#1b1b1b" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="234" cy="8" r="4" fill="#f4c430" stroke="#1b1b1b" stroke-width="2"/>
+  <path d="M234 12 Q256 10 278 16 Q258 28 234 36 Z" fill="#006a4e" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="251" cy="23" r="6.5" fill="#e63946"/>
+
+  <!-- Top humorous signboard -->
+  <g transform="translate(88, 16)">
+    <rect x="14" y="34" width="6" height="12" fill="#1b1b1b"/>
+    <rect x="108" y="34" width="6" height="12" fill="#1b1b1b"/>
+    <rect x="0" y="0" width="128" height="36" rx="8" fill="#006a4e" stroke="#1b1b1b" stroke-width="4"/>
+    <rect x="4" y="4" width="120" height="28" rx="5" fill="none" stroke="#f4c430" stroke-width="2.5"/>
+    <text x="64" y="24" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="900" fill="#fefae0">CHECKPOST</text>
+  </g>
+</svg>

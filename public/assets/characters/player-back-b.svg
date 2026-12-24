@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260" width="220" height="260">
+  <!-- Ground shadow -->
+  <ellipse cx="110" cy="240" rx="54" ry="12" fill="#1b1b1b" opacity="0.28"/>
+
+  <!-- Stride B: Right foot forward (up), left foot back (down) -->
+  <ellipse cx="86" cy="236" rx="16" ry="11" fill="#8d5524" stroke="#1b1b1b" stroke-width="4"/>
+  <ellipse cx="134" cy="212" rx="16" ry="10" fill="#8d5524" stroke="#1b1b1b" stroke-width="4"/>
+
+  <!-- Rear jeans legs -->
+  <rect x="74" y="170" width="28" height="62" rx="8" fill="#1d3557" stroke="#1b1b1b" stroke-width="5"/>
+  <rect x="118" y="168" width="28" height="44" rx="8" fill="#1d3557" stroke="#1b1b1b" stroke-width="5"/>
+  <!-- Folded cuffs -->
+  <rect x="74" y="220" width="28" height="9" rx="3" fill="#457b9d" stroke="#1b1b1b" stroke-width="3"/>
+  <rect x="118" y="200" width="28" height="9" rx="3" fill="#457b9d" stroke="#1b1b1b" stroke-width="3"/>
+
+  <!-- Swinging arms (Stride B: Left arm back/down, right arm forward/up) -->
+  <path d="M62 118 C42 130, 36 156, 42 176" fill="none" stroke="#1b1b1b" stroke-width="24" stroke-linecap="round"/>
+  <path d="M62 118 C42 130, 36 156, 42 176" fill="none" stroke="#d99463" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="42" cy="180" r="10" fill="#d99463" stroke="#1b1b1b" stroke-width="4"/>
+
+  <path d="M158 118 C178 112, 186 86, 178 68" fill="none" stroke="#1b1b1b" stroke-width="24" stroke-linecap="round"/>
+  <path d="M158 118 C178 112, 186 86, 178 68" fill="none" stroke="#d99463" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="178" cy="64" r="10" fill="#d99463" stroke="#1b1b1b" stroke-width="4"/>
+
+  <!-- Green T-shirt back -->
+  <path d="M62 104 Q110 92 158 104 L162 174 Q110 184 58 174 Z"
+        fill="#00a878" stroke="#1b1b1b" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Stripe on back -->
+  <rect x="61" y="142" width="98" height="10" fill="#e63946" stroke="#1b1b1b" stroke-width="2.5"/>
+  <rect x="60" y="152" width="100" height="6" fill="#f4c430"/>
+
+  <!-- Red & yellow Bangladeshi gamcha draped down the back! -->
+  <path d="M84 98 Q110 112 136 98 L138 148 L120 156 L108 126 L96 158 Q84 162 78 156 Z"
+        fill="#e63946" stroke="#1b1b1b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M88 114 L130 114 M86 132 L132 132" stroke="#f4c430" stroke-width="3.5" stroke-dasharray="6 4"/>
+
+  <!-- Ears -->
+  <circle cx="72" cy="64" r="9" fill="#d99463" stroke="#1b1b1b" stroke-width="4"/>
+  <circle cx="148" cy="64" r="9" fill="#d99463" stroke="#1b1b1b" stroke-width="4"/>
+
+  <!-- Rear of head with dark spiky hair -->
+  <path d="M70 68 C68 28, 92 16, 110 16 C128 16, 152 28, 150 68 C150 96, 134 104, 110 104 C86 104, 70 96, 70 68 Z"
+        fill="#231f20" stroke="#1b1b1b" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Cute yellow headband -->
+  <path d="M72 68 Q110 56 148 68" fill="none" stroke="#f4c430" stroke-width="9" stroke-linecap="round"/>
+  <path d="M72 68 Q110 56 148 68" fill="none" stroke="#1b1b1b" stroke-width="2" opacity="0.6"/>
+  <!-- Fluttering headband ribbons shifted right -->
+  <path d="M110 64 L96 82 M112 64 L126 84" stroke="#f4c430" stroke-width="5" stroke-linecap="round"/>
+</svg>

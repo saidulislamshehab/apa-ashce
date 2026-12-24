@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 60" width="130" height="60">
+  <!-- Outer cracked dirt rim -->
+  <ellipse cx="65" cy="34" rx="56" ry="20" fill="#8d5524" stroke="#1b1b1b" stroke-width="4.5"/>
+  <!-- Deep dark mud/water puddle -->
+  <ellipse cx="65" cy="36" rx="46" ry="13" fill="#3b5998" stroke="#1b1b1b" stroke-width="3"/>
+  <!-- Glossy puddle reflections -->
+  <ellipse cx="48" cy="33" rx="14" ry="4" fill="#90e0ef" opacity="0.72"/>
+  <ellipse cx="80" cy="39" rx="9" ry="2.8" fill="#caf0f8" opacity="0.68"/>
+  <!-- Tiny mud splashes -->
+  <circle cx="18" cy="22" r="4.5" fill="#6f4518" stroke="#1b1b1b" stroke-width="2"/>
+  <circle cx="112" cy="24" r="4" fill="#6f4518" stroke="#1b1b1b" stroke-width="2"/>
+</svg>

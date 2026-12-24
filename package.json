@@ -1,0 +1,21 @@
+{
+  "name": "apa-ashce",
+  "private": true,
+  "version": "0.1.0",
+  "description": "APA ASHCE! (আপা আসছে!) - A humorous Bangladesh-themed 2D browser arcade game.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "^3.88.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.2.0"
+  }
+}

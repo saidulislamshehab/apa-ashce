@@ -1,0 +1,12 @@
+export const SCENE_KEYS = Object.freeze({
+  BOOT: 'BOOT',
+  MENU: 'MENU',
+  INTRO: 'INTRO',
+  MISSION_1: 'MISSION_1',
+  MISSION_2: 'MISSION_2',
+  MISSION_3: 'MISSION_3',
+  MISSION_4: 'MISSION_4',
+  MISSION_5: 'MISSION_5',
+  ENDING: 'ENDING',
+  SANDBOX: 'SANDBOX',
+});

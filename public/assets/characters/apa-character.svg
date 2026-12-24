@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" width="280" height="280">
+  <!-- Ground shadow -->
+  <ellipse cx="140" cy="264" rx="96" ry="12" fill="#173a25" opacity="0.26"/>
+
+  <!-- Tiny black shoes peeking underneath -->
+  <path d="M104 252 Q112 246 122 258 L102 260 Z" fill="#141414"/>
+  <path d="M174 252 Q184 246 196 258 L174 260 Z" fill="#141414"/>
+
+  <!-- Thick black outer silhouette backing for authentic comic sticker feel -->
+  <g transform="translate(0, 0)">
+    <!-- Grey-blue hair bun on top -->
+    <ellipse cx="146" cy="28" rx="30" ry="16" fill="#9fb3ce" stroke="#141414" stroke-width="10"/>
+    <path d="M128 24 Q146 16 166 26" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- Walking stick (left side) -->
+    <g transform="translate(26, 152) rotate(-6)">
+      <rect x="-5" y="0" width="12" height="96" rx="5" fill="#f5dc78" stroke="#141414" stroke-width="8" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Main huge rounded purple cartoon body / dress -->
+    <path d="M98 48 C48 62, 22 106, 22 152 C22 192, 42 232, 68 242 C108 258, 186 258, 224 242
+             C254 228, 266 190, 266 146 C266 96, 232 58, 186 48 Z"
+          fill="#8f688d" stroke="#141414" stroke-width="11" stroke-linejoin="round"/>
+
+    <!-- Scalloped pink ruffled bottom hem -->
+    <path d="M52 214 Q68 232 82 218 Q98 236 114 220 Q132 238 150 222 Q168 238 186 220
+             Q204 236 220 218 Q236 232 248 212
+             L244 234 Q216 250 148 252 Q86 250 56 232 Z"
+          fill="#e6a1c7" stroke="#141414" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Re-draw heavy bottom curve over hem -->
+    <path d="M50 216 Q68 234 84 220 Q100 238 118 222 Q136 240 154 222 Q172 240 190 222
+             Q208 238 224 220 Q238 234 250 214"
+          fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Subtle belly fold line across the big rounded dress -->
+    <path d="M68 124 Q142 156 218 128" fill="none" stroke="#141414" stroke-width="4.5" stroke-linecap="round"/>
+
+    <!-- Left arm sleeve & hand gripping walking stick -->
+    <path d="M52 104 Q24 124 18 152" fill="none" stroke="#8f688d" stroke-width="28" stroke-linecap="round"/>
+    <!-- Pink cuff ruffle left -->
+    <path d="M12 138 Q26 144 36 132 Q44 140 50 134" fill="none" stroke="#e6a1c7" stroke-width="10" stroke-linecap="round"/>
+    <path d="M12 138 Q26 144 36 132 Q44 140 50 134" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Left hand gripping stick -->
+    <circle cx="28" cy="154" r="19" fill="#ffe2bd" stroke="#141414" stroke-width="7"/>
+    <path d="M18 148 Q28 142 38 150" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Right arm sleeve & clenched grumpy fist -->
+    <path d="M236 96 Q256 118 258 146" fill="none" stroke="#8f688d" stroke-width="26" stroke-linecap="round"/>
+    <!-- Pink cuff ruffle right -->
+    <path d="M238 134 Q252 142 266 132" fill="none" stroke="#e6a1c7" stroke-width="10" stroke-linecap="round"/>
+    <path d="M238 134 Q252 142 266 132" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Clenched fist -->
+    <ellipse cx="256" cy="154" rx="14" ry="16" fill="#ffe2bd" stroke="#141414" stroke-width="6.5"/>
+    <path d="M248 156 Q256 160 264 154" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Scalloped pink ruffled collar framing the big grumpy face -->
+    <path d="M88 68 Q94 86 106 82 Q114 98 130 92 Q144 108 160 94 Q176 102 186 86 Q202 88 206 68
+             Q196 108 146 112 Q98 108 88 68 Z"
+          fill="#e6a1c7" stroke="#141414" stroke-width="4.5" stroke-linejoin="round"/>
+
+    <!-- Ears -->
+    <ellipse cx="90" cy="48" rx="9" ry="12" fill="#ffe2bd" stroke="#141414" stroke-width="5"/>
+    <ellipse cx="204" cy="48" rx="9" ry="12" fill="#ffe2bd" stroke="#141414" stroke-width="5"/>
+
+    <!-- Big rounded head -->
+    <ellipse cx="147" cy="64" rx="60" ry="44" fill="#ffe2bd" stroke="#141414" stroke-width="6"/>
+
+    <!-- Forehead grumpy wrinkle lines -->
+    <path d="M122 36 L112 28 M174 36 L184 28" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- Huge expressive angry cartoon eyes -->
+    <ellipse cx="128" cy="54" rx="16" ry="14" fill="#ffffff" stroke="#141414" stroke-width="4"/>
+    <ellipse cx="166" cy="54" rx="16" ry="14" fill="#ffffff" stroke="#141414" stroke-width="4"/>
+    <!-- Dark squinting pupils -->
+    <circle cx="131" cy="56" r="6" fill="#141414"/>
+    <circle cx="162" cy="56" r="6" fill="#141414"/>
+
+    <!-- Iconic thick angled angry unibrow! -->
+    <path d="M104 38 L148 54 L190 38" fill="none" stroke="#141414" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Big exaggerated rounded cartoon nose -->
+    <path d="M140 58 C126 70, 128 84, 147 86 C166 84, 168 70, 154 58"
+          fill="#ffe2bd" stroke="#141414" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Nostril -->
+    <ellipse cx="151" cy="66" rx="2.5" ry="4" fill="#141414"/>
+
+    <!-- Cheek scowl creases & grumpy chin lines -->
+    <path d="M128 74 L126 98 M166 74 L168 98" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M132 88 Q147 98 162 88" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M140 94 L140 100 M147 96 L147 102 M154 94 L154 100" stroke="#141414" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

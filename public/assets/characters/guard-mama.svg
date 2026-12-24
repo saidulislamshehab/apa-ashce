@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 320" width="260" height="320">
+  <!-- Ground shadow -->
+  <ellipse cx="130" cy="296" rx="72" ry="14" fill="#173a25" opacity="0.28"/>
+
+  <!-- Stop paddle stick -->
+  <g transform="translate(36, 98) rotate(-14)">
+    <rect x="-5" y="42" width="10" height="118" rx="4" fill="#8d5524" stroke="#1b1b1b" stroke-width="4"/>
+    <!-- Octagonal / round bold stop sign -->
+    <circle cx="0" cy="16" r="36" fill="#e63946" stroke="#1b1b1b" stroke-width="5"/>
+    <circle cx="0" cy="16" r="29" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+    <text x="0" y="23" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="18" font-weight="900" fill="#ffffff">STOP</text>
+  </g>
+
+  <!-- Boots -->
+  <rect x="96" y="268" width="28" height="24" rx="8" fill="#2b2d42" stroke="#1b1b1b" stroke-width="4"/>
+  <rect x="138" y="268" width="28" height="24" rx="8" fill="#2b2d42" stroke="#1b1b1b" stroke-width="4"/>
+  <rect x="92" y="284" width="34" height="10" rx="5" fill="#1b1b1b"/>
+  <rect x="136" y="284" width="34" height="10" rx="5" fill="#1b1b1b"/>
+
+  <!-- Pants -->
+  <rect x="98" y="222" width="26" height="54" rx="6" fill="#2f5233" stroke="#1b1b1b" stroke-width="4.5"/>
+  <rect x="138" y="222" width="26" height="54" rx="6" fill="#2f5233" stroke="#1b1b1b" stroke-width="4.5"/>
+
+  <!-- Torso / uniform shirt (slightly chubby & lovable) -->
+  <path d="M88 148 Q130 136 174 148 L182 224 Q130 236 80 224 Z"
+        fill="#4f772d" stroke="#1b1b1b" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Shirt pockets -->
+  <rect x="98" y="168" width="22" height="18" rx="3" fill="#3e6122" stroke="#1b1b1b" stroke-width="3"/>
+  <rect x="142" y="168" width="22" height="18" rx="3" fill="#3e6122" stroke="#1b1b1b" stroke-width="3"/>
+  <!-- Shoulder epaulets -->
+  <rect x="86" y="144" width="24" height="10" rx="4" fill="#f4c430" stroke="#1b1b1b" stroke-width="3"/>
+  <rect x="152" y="144" width="24" height="10" rx="4" fill="#f4c430" stroke="#1b1b1b" stroke-width="3"/>
+  <!-- Buttons -->
+  <circle cx="131" cy="166" r="3" fill="#f4c430" stroke="#1b1b1b" stroke-width="1.8"/>
+  <circle cx="131" cy="184" r="3" fill="#f4c430" stroke="#1b1b1b" stroke-width="1.8"/>
+  <circle cx="131" cy="202" r="3" fill="#f4c430" stroke="#1b1b1b" stroke-width="1.8"/>
+  <!-- Wide belt & gold buckle -->
+  <rect x="80" y="212" width="102" height="14" rx="4" fill="#2b2d42" stroke="#1b1b1b" stroke-width="3.5"/>
+  <rect x="118" y="210" width="26" height="18" rx="4" fill="#f4c430" stroke="#1b1b1b" stroke-width="3.5"/>
+  <rect x="125" y="215" width="12" height="8" rx="2" fill="#2b2d42"/>
+
+  <!-- Whistle lanyard -->
+  <path d="M116 146 Q130 182 146 146" fill="none" stroke="#e63946" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="126" y="176" width="12" height="8" rx="4" fill="#e9ecef" stroke="#1b1b1b" stroke-width="2.5"/>
+
+  <!-- Left arm holding STOP sign -->
+  <path d="M88 158 C72 164, 56 176, 48 188"
+        fill="none" stroke="#1b1b1b" stroke-width="19" stroke-linecap="round"/>
+  <path d="M88 158 C72 164, 56 176, 48 188"
+        fill="none" stroke="#4f772d" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="48" cy="188" r="10.5" fill="#e5a97c" stroke="#1b1b1b" stroke-width="3.5"/>
+
+  <!-- Right arm on hip (confident pose) -->
+  <path d="M174 160 C196 174, 198 198, 178 212"
+        fill="none" stroke="#1b1b1b" stroke-width="19" stroke-linecap="round"/>
+  <path d="M174 160 C196 174, 198 198, 178 212"
+        fill="none" stroke="#4f772d" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="176" cy="212" r="10" fill="#e5a97c" stroke="#1b1b1b" stroke-width="3.5"/>
+
+  <!-- Neck -->
+  <rect x="118" y="128" width="26" height="22" rx="8" fill="#e5a97c" stroke="#1b1b1b" stroke-width="4"/>
+
+  <!-- Ears -->
+  <circle cx="88" cy="96" r="10" fill="#e5a97c" stroke="#1b1b1b" stroke-width="3.5"/>
+  <circle cx="174" cy="96" r="10" fill="#e5a97c" stroke="#1b1b1b" stroke-width="3.5"/>
+
+  <!-- Head -->
+  <ellipse cx="131" cy="94" rx="44" ry="40" fill="#e5a97c" stroke="#1b1b1b" stroke-width="4.5"/>
+
+  <!-- Expressive bushy eyebrows -->
+  <path d="M100 76 Q114 68 126 78" fill="none" stroke="#1b1b1b" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M136 78 Q148 68 162 76" fill="none" stroke="#1b1b1b" stroke-width="5.5" stroke-linecap="round"/>
+
+  <!-- Big cartoon eyes -->
+  <ellipse cx="114" cy="90" rx="10" ry="11" fill="#ffffff" stroke="#1b1b1b" stroke-width="3.5"/>
+  <ellipse cx="148" cy="90" rx="10" ry="11" fill="#ffffff" stroke="#1b1b1b" stroke-width="3.5"/>
+  <circle cx="112" cy="92" r="4.5" fill="#1b1b1b"/>
+  <circle cx="146" cy="92" r="4.5" fill="#1b1b1b"/>
+  <circle cx="110" cy="90" r="1.8" fill="#ffffff"/>
+  <circle cx="144" cy="90" r="1.8" fill="#ffffff"/>
+
+  <!-- Round cartoon nose -->
+  <ellipse cx="131" cy="100" rx="7" ry="6" fill="#d99463" stroke="#1b1b1b" stroke-width="3"/>
+
+  <!-- Iconic giant curly Mama mustache -->
+  <path d="M131 108 C118 102, 100 102, 92 114 C104 122, 120 120, 131 114
+           C142 120, 158 122, 170 114 C162 102, 144 102, 131 108 Z"
+        fill="#231f20" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Determined cheeky grin peeking under mustache -->
+  <path d="M120 122 Q131 128 142 122" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Oversized guard cap -->
+  <g>
+    <path d="M84 72 C88 32, 174 32, 178 72 Z" fill="#31572c" stroke="#1b1b1b" stroke-width="4.5" stroke-linejoin="round"/>
+    <rect x="86" y="62" width="90" height="12" rx="4" fill="#1b1b1b"/>
+    <rect x="88" y="65" width="86" height="5" rx="2" fill="#f4c430"/>
+    <!-- Visor brim -->
+    <path d="M82 72 Q131 86 180 72 Q131 76 82 72 Z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="3"/>
+    <!-- Red/green circular badge -->
+    <circle cx="131" cy="50" r="10" fill="#006a4e" stroke="#f4c430" stroke-width="3"/>
+    <circle cx="131" cy="50" r="4.5" fill="#e63946"/>
+  </g>
+</svg>

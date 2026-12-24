@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 110" width="130" height="110">
+  <ellipse cx="65" cy="96" rx="52" ry="9" fill="#1b1b1b" opacity="0.24"/>
+  <!-- Rounded golden haystack dome -->
+  <path d="M14 92 C14 34, 40 16, 65 16 C90 16, 116 34, 116 92 Z"
+        fill="#f4c430" stroke="#1b1b1b" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Highlight band -->
+  <path d="M28 84 C30 46, 46 28, 65 26 C54 44, 46 66, 44 86 Z" fill="#ffe066" opacity="0.8"/>
+  <!-- Cute straw texture lines -->
+  <path d="M36 62 L52 54 M70 46 L90 54 M44 78 L66 72 M78 72 L100 66 M56 36 L74 34"
+        stroke="#b07d24" stroke-width="4" stroke-linecap="round"/>
+  <!-- Loose wisps sticking out -->
+  <path d="M16 74 L6 68 M112 72 L124 64 M62 16 L66 6"
+        stroke="#1b1b1b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M16 74 L6 68 M112 72 L124 64 M62 16 L66 6"
+        stroke="#f4c430" stroke-width="2" stroke-linecap="round"/>
+</svg>
