@@ -36,4 +36,16 @@ export const AUDIO_MANIFEST: Record<string, AudioClipEntry> = {
   radio_fog: { url: '/audio/voice/radio_fog.mp3', volume: 0.85, enabled: false },
   radio_win: { url: '/audio/voice/radio_win.mp3', volume: 0.9, enabled: false },
   radio_fail: { url: '/audio/voice/radio_fail.mp3', volume: 0.9, enabled: false },
+  // Cinematic Intro placeholders (drop in authorized original clips & set enabled: true)
+  intro_birds: { url: '/audio/cinematic/morning_birds.mp3', volume: 0.35, loop: true, enabled: false },
+  intro_goat: { url: '/audio/cinematic/goat_bleat.mp3', volume: 0.7, enabled: false },
+  intro_footsteps: { url: '/audio/cinematic/footsteps.mp3', volume: 0.5, enabled: false },
+  intro_binoculars: { url: '/audio/cinematic/binoculars.mp3', volume: 0.5, enabled: false },
+  intro_door: { url: '/audio/cinematic/car_door.mp3', volume: 0.65, enabled: false },
+  intro_ignition: { url: '/audio/cinematic/engine_ignition.mp3', volume: 0.7, enabled: false },
+  intro_horn_funny: { url: '/audio/cinematic/funny_horn.mp3', volume: 0.72, enabled: false },
+  intro_screech: { url: '/audio/cinematic/tire_screech.mp3', volume: 0.65, enabled: false },
+  intro_apa_look: { url: '/audio/voice/intro_apa_look.mp3', volume: 0.95, enabled: false },
+  intro_player_whoa: { url: '/audio/voice/intro_player_whoa.mp3', volume: 0.95, enabled: false },
+  intro_apa_drive: { url: '/audio/voice/intro_apa_drive.mp3', volume: 0.95, enabled: false },
 };

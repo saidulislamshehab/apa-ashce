@@ -9,6 +9,7 @@ export type GameMode = 'campaign' | 'endless' | 'daily';
 export type Screen =
   | 'menu'
   | 'missions'
+  | 'intro'
   | 'playing'
   | 'paused'
   | 'result'

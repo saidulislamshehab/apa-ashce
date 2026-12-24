@@ -58,6 +58,8 @@ export const LOCALES: Record<
     equip: string;
     locked: string;
     satireNote: string;
+    watchIntro: string;
+    skipIntro: string;
   }
 > = {
   en: {
@@ -116,6 +118,8 @@ export const LOCALES: Record<
     equip: 'EQUIP',
     locked: 'LOCKED',
     satireNote: 'Purely fictional satire for fun. Non-graphic arcade chase.',
+    watchIntro: 'Watch Intro',
+    skipIntro: 'Skip Intro',
   },
   bn: {
     gameTitle: 'আপা আসছে?',
@@ -173,5 +177,7 @@ export const LOCALES: Record<
     equip: 'বেছে নিন',
     locked: 'লকড',
     satireNote: 'সম্পূর্ণ কাল্পনিক ও হাস্যরসাত্মক আর্কেড গেম।',
+    watchIntro: 'ইন্ট্রো দেখুন',
+    skipIntro: 'স্কিপ করুন',
   },
 };

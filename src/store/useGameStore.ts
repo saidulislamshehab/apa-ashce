@@ -50,6 +50,8 @@ interface GameStoreState {
   // Ephemeral gameplay state
   lastResult: MissionResult | null;
   hud: HudSnapshot | null;
+  introReplayOnly: boolean;
+  hasSeenIntro: boolean;
 
   // Actions
   setScreen: (screen: Screen) => void;
@@ -58,7 +60,9 @@ interface GameStoreState {
   setSelectedVehicle: (id: VehicleId) => void;
   setUsername: (name: string) => void;
   updateSettings: (partial: Partial<SettingsState>) => void;
-  startGame: (mode: GameMode, missionId?: string, difficulty?: Difficulty) => void;
+  startGame: (mode: GameMode, missionId?: string, difficulty?: Difficulty, skipIntro?: boolean) => void;
+  startIntroReplay: () => void;
+  finishIntro: (startMission?: boolean) => void;
   restartGame: () => void;
   setHud: (snapshot: HudSnapshot) => void;
   recordResult: (result: MissionResult, ghostData?: GhostSample[]) => {
@@ -116,6 +120,8 @@ export const useGameStore = create<GameStoreState>()(
 
       lastResult: null,
       hud: null,
+      introReplayOnly: false,
+      hasSeenIntro: false,
 
       setScreen: (screen) => set({ screen }),
       setSelectedMission: (id) => set({ selectedMissionId: id }),
@@ -128,7 +134,7 @@ export const useGameStore = create<GameStoreState>()(
       setUsername: (name) => set({ username: name.slice(0, 20) }),
       updateSettings: (partial) => set((s) => ({ settings: { ...s.settings, ...partial } })),
 
-      startGame: (mode, missionId, difficulty) => {
+      startGame: (mode, missionId, difficulty, skipIntro = false) => {
         const state = get();
         const chosenDiff =
           difficulty ?? (state.selectedDifficulty === 'nightmare' && !state.nightmareUnlocked ? 'extreme' : state.selectedDifficulty);
@@ -141,6 +147,7 @@ export const useGameStore = create<GameStoreState>()(
         } else if (mode === 'endless') {
           chosenMission = 'endless';
         }
+        const shouldShowIntro = !skipIntro && mode === 'campaign' && chosenMission === 'mission_01';
         set({
           activeMode: mode,
           selectedMissionId: chosenMission,
@@ -148,6 +155,31 @@ export const useGameStore = create<GameStoreState>()(
           activeSeed: seed,
           runNonce: state.runNonce + 1,
           lastResult: null,
+          introReplayOnly: false,
+          screen: shouldShowIntro ? 'intro' : 'playing',
+        });
+      },
+
+      startIntroReplay: () => {
+        set({
+          introReplayOnly: true,
+          screen: 'intro',
+        });
+      },
+
+      finishIntro: (startMission = true) => {
+        const s = get();
+        if (s.introReplayOnly || !startMission) {
+          set({
+            hasSeenIntro: true,
+            introReplayOnly: false,
+            screen: 'menu',
+          });
+          return;
+        }
+        set({
+          hasSeenIntro: true,
+          introReplayOnly: false,
           screen: 'playing',
         });
       },
@@ -158,6 +190,7 @@ export const useGameStore = create<GameStoreState>()(
           runNonce: s.runNonce + 1,
           activeSeed: s.activeMode === 'daily' ? getDailySeed() : Math.floor(Math.random() * 900000) + 100000,
           lastResult: null,
+          introReplayOnly: false,
           screen: 'playing',
         });
       },
@@ -379,6 +412,7 @@ export const useGameStore = create<GameStoreState>()(
         winStreak: s.winStreak,
         ghosts: s.ghosts,
         localLeaderboard: s.localLeaderboard,
+        hasSeenIntro: s.hasSeenIntro,
       }),
     }
   )

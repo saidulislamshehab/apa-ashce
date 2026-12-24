@@ -10,6 +10,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { PauseModal } from './components/PauseModal';
 import { ResultModal } from './components/ResultModal';
+import { IntroCutscene } from './components/IntroCutscene';
 
 export default function App() {
   const screen = useGameStore((s) => s.screen);
@@ -17,7 +18,7 @@ export default function App() {
 
   return (
     <div className="app-root">
-      {inGame ? <GameViewport /> : <MenuBackdrop3D />}
+      {inGame ? <GameViewport /> : screen === 'intro' ? <IntroCutscene /> : <MenuBackdrop3D />}
 
       {screen === 'menu' && <MainMenu />}
       {screen === 'missions' && <MissionSelect />}

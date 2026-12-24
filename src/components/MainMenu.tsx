@@ -8,6 +8,7 @@ import {
   Settings,
   HelpCircle,
   Globe,
+  Clapperboard,
 } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { LOCALES } from '../data/locales';
@@ -18,6 +19,7 @@ export function MainMenu() {
     settings,
     setScreen,
     startGame,
+    startIntroReplay,
     updateSettings,
     selectedVehicleId,
     completedMissions,
@@ -184,6 +186,10 @@ export function MainMenu() {
           <button className="btn" onClick={() => setScreen('howToPlay')}>
             <HelpCircle size={16} />
             {t.howToPlay}
+          </button>
+          <button className="btn" onClick={startIntroReplay}>
+            <Clapperboard size={16} />
+            {t.watchIntro}
           </button>
         </div>
       </div>
