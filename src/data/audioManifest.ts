@@ -48,4 +48,5 @@ export const AUDIO_MANIFEST: Record<string, AudioClipEntry> = {
   intro_apa_look: { url: '/audio/voice/intro_apa_look.mp3', volume: 0.95, enabled: false },
   intro_player_whoa: { url: '/audio/voice/intro_player_whoa.mp3', volume: 0.95, enabled: false },
   intro_apa_drive: { url: '/audio/voice/intro_apa_drive.mp3', volume: 0.95, enabled: false },
+  intro_bg_voice: { url: '/audio/voice/nitto_ami_nisho_ami.mp3', volume: 0.95, enabled: true },
 };

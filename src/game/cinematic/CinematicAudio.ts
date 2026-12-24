@@ -37,6 +37,7 @@ export class CinematicAudio {
       'intro_apa_look',
       'intro_player_whoa',
       'intro_apa_drive',
+      'intro_bg_voice',
     ];
     for (const key of keys) {
       const entry = AUDIO_MANIFEST[key];
@@ -183,6 +184,23 @@ export class CinematicAudio {
         fn();
       }
     };
+
+    // Scene 01 (0–3.2s): Play custom intro voice (lower volume for first 1s, then normal)
+    fire('s1_bg_voice', 0.05, () => {
+      if (this.settings.muted || this.settings.voiceVolume <= 0.02) return;
+      const howl = this.howls.get('intro_bg_voice');
+      if (!howl) return;
+      const normalVol = Math.min(1, this.settings.voiceVolume * 0.95);
+      const lowVol = normalVol * 0.22;
+      howl.volume(lowVol);
+      const id = howl.play();
+      // Hold lower volume for the first 1 second, then smoothly ramp to normal volume
+      window.setTimeout(() => {
+        if (!this.disposed && howl.playing(id)) {
+          howl.fade(lowVol, normalVol, 350, id);
+        }
+      }, 1000);
+    });
 
     // Scene 01 (0–3.2s): Morning bird flock cue & subtle cigarette lighter flick
     fire('s1_birds', 0.4, () => {
