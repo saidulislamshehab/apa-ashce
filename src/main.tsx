@@ -4,6 +4,18 @@ import App from './App';
 import { StartupIntro } from './components/StartupIntro';
 import './index.css';
 import './startup.css';
+import { useGameStore } from './store/useGameStore';
+import { prepareAudio, discardAudio } from './game/engine/audioGesture';
+
+// Store transitions run synchronously inside the start, skip and restart buttons.
+useGameStore.subscribe((state, previous) => {
+  if (state.screen === previous.screen && state.runNonce === previous.runNonce) return;
+  if (state.screen === 'intro' || state.screen === 'playing') {
+    if (previous.screen !== 'paused' && !state.settings.muted && state.settings.masterVolume) prepareAudio();
+  } else {
+    discardAudio();
+  }
+});
 
 const sessionKey = 'apa-ashce:startup-seen';
 let firstVisit = true;

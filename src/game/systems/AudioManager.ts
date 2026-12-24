@@ -1,3 +1,4 @@
+import { takeAudio } from '../engine/audioGesture';
 import { Howl } from 'howler';
 import { AUDIO_MANIFEST } from '../../data/audioManifest';
 import { DIALOGUE_LINES } from '../../data/dialogue';
@@ -122,14 +123,12 @@ export class AudioManager {
   unlock(): void {
     if (this.paused) return;
     if (this.started) {
-      if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx && this.ctx.state !== 'running' && navigator.userActivation?.isActive !== false) this.ctx.resume().catch(() => {});
       return;
     }
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    this.ctx = new AudioCtx();
+    this.ctx = takeAudio();
+    if (!this.ctx) return;
+    if(this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     this.started = true;
 
     // Continuous engine hum

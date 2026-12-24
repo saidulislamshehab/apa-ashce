@@ -14,7 +14,7 @@ import type {
 } from '../../types/game';
 import { VEHICLE_MAP } from '../../data/vehicles';
 import { POWERUP_MAP } from '../../data/powerups';
-import { RenderBudget, visualPreset } from './GraphicsConfig';
+import { constrained, touchDevice, RenderBudget, visualPreset } from './GraphicsConfig';
 import { SeededRandom } from './SeededRandom';
 import { AssetLoader } from './AssetLoader';
 import { PhysicsWorld } from './PhysicsWorld';
@@ -127,6 +127,8 @@ export class GameEngine {
   private currentFps = 60;
   private paused = false;
   private ready = false;
+  private lastDraw = 0;
+  private lastRenderTime = 0;
   private unlockAudio = () => this.audio.unlock();
   private introTime = 0;
   private lastCount = -1;
@@ -270,7 +272,7 @@ export class GameEngine {
     this.callbacks.onStage(6);
 
     this.ready = true;
-    this.lastTime = performance.now();
+    this.lastTime = this.lastRenderTime = performance.now();
     if (!this.paused) this.rafId = requestAnimationFrame(this.loop);
   }
 
@@ -323,10 +325,11 @@ export class GameEngine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setDrawingBufferSize(w,h,this.budget.ratio(w,h));
+    if (this.paused && this.ready) this.renderer.render(this.scene,this.camera);
   };
 
   setPaused(paused: boolean): void {
-    if (this.paused === paused || this.finished) return;
+    if (this.paused === paused || this.finished || this.disposed) return;
     this.paused = paused;
     this.input.setPaused(paused);
     this.audio.setPaused(paused);
@@ -334,6 +337,8 @@ export class GameEngine {
       if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     } else {
       this.lastTime = performance.now();
+      this.lastDraw = 0;
+      this.lastRenderTime = this.lastTime;
       if (this.ready) this.rafId = requestAnimationFrame(this.loop);
     }
   }
@@ -395,10 +400,8 @@ export class GameEngine {
 
     const rawDt = (now - this.lastTime) / 1000;
     this.lastTime = now;
-    if (this.budget.sample(rawDt)) this.handleResize();
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
-    this.fpsFrames++;
     this.fpsClock += rawDt;
     if (this.fpsClock >= 0.5) {
       this.currentFps = Math.round(this.fpsFrames / this.fpsClock);
@@ -412,7 +415,16 @@ export class GameEngine {
       this.stepSimulation(dt);
     }
 
-    this.renderer.render(this.scene, this.camera);
+    // Keep simulation ticks independent of display refresh and rendering cost.
+    const interval = 1000 / (constrained ? 30 : 60);
+    if (!touchDevice || now - this.lastDraw >= interval - 0.5) {
+      const elapsed = now - this.lastDraw;
+      if (this.budget.sample((now - this.lastRenderTime) / 1000)) this.handleResize();
+      this.lastRenderTime = now;
+      this.lastDraw = elapsed > interval * 2 ? now : this.lastDraw + interval;
+      this.renderer.render(this.scene, this.camera);
+      this.fpsFrames++;
+    }
   }
 
   private stepSimulation(dt: number): void {
@@ -996,6 +1008,8 @@ export class GameEngine {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
     window.visualViewport?.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('touchend', this.unlockAudio);
+    window.removeEventListener('keydown', this.unlockAudio);
     this.input.detach();
     this.road?.dispose();
     this.traffic?.dispose();

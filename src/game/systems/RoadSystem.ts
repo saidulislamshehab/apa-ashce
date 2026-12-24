@@ -298,6 +298,10 @@ export class RoadSystem {
     while (this.chunks.length > 0 && this.chunks[0].z > playerZ + this.chunkLength * 1.4) {
       const old = this.chunks.shift()!;
       this.scene.remove(old.group);
+      // The chunk owns its geometry. Sign and asphalt textures belong to AssetLoader.
+      old.group.traverse(node => {
+        if (node instanceof THREE.Mesh) node.geometry.dispose();
+      });
     }
   }
 

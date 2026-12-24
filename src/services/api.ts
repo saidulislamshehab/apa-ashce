@@ -29,6 +29,17 @@ export interface SubmitScorePayload {
   submissionKey: string;
 }
 
+// Older Safari versions support AbortController but lack AbortSignal.timeout.
+async function request(url:string, timeout:number, init?:RequestInit) {
+  const controller = new AbortController();
+  const stop = setTimeout(()=>controller.abort(),timeout);
+  try {
+    return await fetch(url,{...init,signal:controller.signal});
+  } finally {
+    clearTimeout(stop);
+  }
+}
+
 export async function fetchLeaderboard(params: {
   period: LeaderboardPeriod;
   missionId?: string;
@@ -41,9 +52,7 @@ export async function fetchLeaderboard(params: {
   if (params.difficulty) qs.set('difficulty', params.difficulty);
 
   try {
-    const res = await fetch(`${API_BASE}/leaderboard?${qs.toString()}`, {
-      signal: AbortSignal.timeout(4500),
-    });
+    const res = await request(`${API_BASE}/leaderboard?${qs.toString()}`,4500);
     if (!res.ok) throw new Error('Leaderboard fetch failed');
     const data = await res.json();
     if (
@@ -90,11 +99,10 @@ export async function submitScore(
   };
 
   try {
-    const res = await fetch(`${API_BASE}/leaderboard/submit`, {
+    const res = await request(`${API_BASE}/leaderboard/submit`, 5000, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(5000),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

@@ -64,8 +64,11 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
     );
     engineRef.current = engine;
     try {
-      checkWebGL();
-      engine.init();
+      // Defer the expensive world build until the mount survives StrictMode replay.
+      queueMicrotask(() => {
+        if (engineRef.current !== engine) return;
+        try { checkWebGL(); engine.init(); } catch (error) { fail(error); }
+      });
       if (!introReplayOnly) void import('../game/engine/GameEngine').catch(() => {});
     } catch (error) {
       fail(error);

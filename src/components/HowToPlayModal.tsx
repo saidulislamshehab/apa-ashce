@@ -1,3 +1,4 @@
+import { touchDevice } from '../game/engine/GraphicsConfig';
 import { Panel, useLanguage } from './UI';
 import { POWERUP_MAP } from '../data/powerups';
 export function HowToPlayModal() {
@@ -29,6 +30,7 @@ export function HowToPlayModal() {
         </section>
         <section>
           <h3>{bn ? 'কন্ট্রোল' : 'Controls'}</h3>
+          {touchDevice && <p>গ্যাস ধরে রেখে বাঁয়ে বা ডানে চাপুন। ব্রেক, ড্রিফট ও নাইট্রো ডানদিকে। বিরতির বোতাম উপরে ডানদিকে।</p>}
           {keys.map((k, i) => (
             <div className="pair" key={k}>
               <span>{actions[i]}</span>

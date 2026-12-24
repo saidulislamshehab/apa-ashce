@@ -92,7 +92,7 @@ export class RenderBudget {
     const fps = this.samples/this.elapsed;
     this.elapsed = this.samples = 0;
     const old = this.scale;
-    const target = constrained ? 30 : 60;
+    const target = constrained && touchDevice ? 30 : 60;
     if(fps < target * .8) {
       this.scale = Math.max(.55, old - .15);
       this.fastWindows = 0;

@@ -22,6 +22,9 @@ export interface TrafficEntity {
 
 export class TrafficSystem {
   private entities: TrafficEntity[] = [];
+  // Retain at most one idle visual per kind. Each spawn still gets a new
+  // simulation entity, collider, random lane, speed and score state.
+  private spare = new Map<TrafficKind, VehicleVisual>();
   private spawnTimer = 0;
   private idCounter = 0;
 
@@ -95,9 +98,11 @@ export class TrafficSystem {
     };
     const speed = (oncoming ? -1 : 1) * baseSpeedMap[kind] * this.rng.range(0.82, 1.18);
 
-    const visual = this.factory.createTrafficVehicle(kind);
+    const visual = this.spare.get(kind) ?? this.factory.createTrafficVehicle(kind);
+    this.spare.delete(kind);
+    visual.group.rotation.y = oncoming ? Math.PI : 0;
+    for (const wheel of visual.wheels) wheel.rotation.x = 0;
     visual.group.position.set(x, 0, zPos);
-    if (oncoming) visual.group.rotation.y = Math.PI;
     this.scene.add(visual.group);
 
     const entity: TrafficEntity = {
@@ -179,6 +184,7 @@ export class TrafficSystem {
       // Despawn behind camera or far ahead
       if (e.z > playerZ + 38 || e.z < playerZ - 260) {
         this.scene.remove(e.visual.group);
+        if (!this.spare.has(e.kind)) this.spare.set(e.kind, e.visual);
         this.physics.remove(e.id);
         this.entities.splice(i, 1);
       }
@@ -196,6 +202,7 @@ export class TrafficSystem {
       this.scene.remove(e.visual.group);
       this.physics.remove(e.id);
     }
+    this.spare.clear();
     this.entities = [];
   }
 }

@@ -343,8 +343,7 @@ section.target {
   color: #06121c;
   background: var(--gold);
 }
-.mobile-controls button[data-held],
-.mobile-controls button:active {
+.mobile-controls button[data-held] {
   background: #247368;
   scale: 0.96;
 }

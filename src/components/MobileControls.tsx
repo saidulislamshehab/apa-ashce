@@ -6,12 +6,14 @@ interface Props {
   onHorn: () => void;
 }
 export function MobileControls({ onTouch, onHorn }: Props) {
+  const controls = useRef<HTMLDivElement>(null);
   const held = useRef(new Map<number, Button>());
   useEffect(() => {
+    const root = controls.current;
     const reset = () => {
       for (const key of held.current.values()) onTouch({ [key]: false });
       held.current.clear();
-      document.querySelectorAll('.mobile-controls [data-held]').forEach(el => el.removeAttribute('data-held'));
+      root?.querySelectorAll('[data-held]').forEach(el => el.removeAttribute('data-held'));
     };
     window.addEventListener('blur', reset);
     window.addEventListener('pagehide', reset);
@@ -36,7 +38,10 @@ export function MobileControls({ onTouch, onHorn }: Props) {
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       if (e.button !== 0) return;
       e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
+      // A system gesture can cancel the contact before WebKit grants capture.
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { return; }
+      }
       held.current.set(e.pointerId, key);
       e.currentTarget.dataset.held = 'true';
       onTouch({ [key]: true });
@@ -46,7 +51,7 @@ export function MobileControls({ onTouch, onHorn }: Props) {
     onLostPointerCapture: release,
   });
   return (
-    <div className="mobile-controls" onContextMenu={e=>e.preventDefault()}>
+    <div ref={controls} className="mobile-controls" onContextMenu={e=>e.preventDefault()}>
       <div>
         <button {...bind('left')} aria-label="বাঁয়ে">
           <ChevronLeft />

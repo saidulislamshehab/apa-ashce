@@ -1,3 +1,4 @@
+import { takeAudio } from '../engine/audioGesture';
 import { Howl } from 'howler';
 import { AUDIO_MANIFEST } from '../../data/audioManifest';
 import type { SettingsState } from '../../types/game';
@@ -57,13 +58,10 @@ export class CinematicAudio {
   unlock(): void {
     if (this.disposed) return;
     if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
+      this.ctx = takeAudio();
+      if (!this.ctx) return;
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state !== 'running') {
       this.ctx.resume().catch(() => {});
     }
     this.startAmbience();

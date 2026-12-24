@@ -3,6 +3,7 @@ import { SkipForward, RotateCw } from 'lucide-react';
 import type { GameEngine } from '../game/engine/GameEngine';
 import { getMissionById } from '../data/missions';
 import { useGameStore, useHud } from '../store/useGameStore';
+import { touchDevice } from '../game/engine/GraphicsConfig';
 import { HudOverlay } from './HudOverlay';
 import { MobileControls } from './MobileControls';
 import { checkWebGL } from './Renderer';
@@ -32,7 +33,7 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
   const { bn, t } = useLanguage();
   const [stage, setStage] = useState(0);
   const [count, setCount] = useState(4);
-  const touch = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
+  const touch = touchDevice;
   const [portrait, setPortrait] = useState(() => touch && innerHeight > innerWidth);
   const mission = getMissionById(selectedMissionId);
   const drive = useCallback((input: Parameters<GameEngine['setTouchInput']>[0]) => {
@@ -41,15 +42,25 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
 
   useEffect(() => {
     const rotate = () => setPortrait(touch && innerHeight > innerWidth);
+    const resize = new ResizeObserver(rotate);
+    if (container.current) resize.observe(container.current);
     const hide = (event: Event) => {
       if ((document.hidden || event.type === 'pagehide') && useGameStore.getState().screen === 'playing') setScreen('paused');
     };
     window.addEventListener('resize', rotate);
+    const gestures = (event: Event) => {
+      if (event.cancelable && useGameStore.getState().screen === 'playing') event.preventDefault();
+    };
+    document.addEventListener('gesturestart', gestures, {passive: false});
+    document.addEventListener('gesturechange', gestures, {passive: false});
     window.addEventListener('pagehide', hide);
     window.visualViewport?.addEventListener('resize', rotate);
     document.addEventListener('visibilitychange', hide);
     return () => {
+      resize.disconnect();
       window.removeEventListener('resize', rotate);
+      document.removeEventListener('gesturestart', gestures);
+      document.removeEventListener('gesturechange', gestures);
       window.removeEventListener('pagehide', hide);
       window.visualViewport?.removeEventListener('resize', rotate);
       document.removeEventListener('visibilitychange', hide);
@@ -115,7 +126,9 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
       engine.current = null;
     };
   }, [fail]);
-  useEffect(() => engine.current?.setPaused(portrait || screen !== 'playing'), [screen, portrait, stage]);
+  useEffect(() => {
+    engine.current?.setPaused(portrait || screen !== 'playing');
+  }, [screen, portrait, stage]);
   useEffect(() => engine.current?.updateSettings(settings), [settings]);
   return (
     <div className="viewport" data-touch={touch || undefined}>
@@ -125,7 +138,7 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
           <div className="overlay">
             <section className="compact">
               <RotateCw />
-              <h2>{bn ? 'খেলার জন্য আপনার ফোনটি আড়াআড়ি করুন।' : 'Rotate to landscape'}</h2>
+              <h2>খেলার জন্য আপনার ফোনটি আড়াআড়ি করুন।</h2>
               <p>{bn ? 'খেলা আপাতত বন্ধ আছে।' : 'Your chase is paused until you rotate your device.'}</p>
               <button className="btn" onClick={() => setScreen('menu')}>
                 {t.mainMenu}

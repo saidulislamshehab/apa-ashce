@@ -53,14 +53,14 @@ export class InputManager {
     this.keys.delete(e.code);
   };
 
-
-
   private boundOrientation = (e: DeviceOrientationEvent) => {
     if (this.paused || !this.tiltEnabled) {
       this.tiltSteer = 0;
       return;
     }
-    const raw = window.innerWidth > window.innerHeight ? (e.beta ?? 0) : (e.gamma ?? 0);
+    const angle = screen.orientation?.angle ?? (window as Window & {orientation?:number}).orientation;
+    const sign = angle === 270 || angle === -90 ? -1 : 1;
+    const raw = window.innerWidth > window.innerHeight ? sign * (e.beta ?? 0) : (e.gamma ?? 0);
     const deadzone = 4;
     const clamped = Math.max(-28, Math.min(28, raw));
     if (Math.abs(clamped) < deadzone) this.tiltSteer = 0;
@@ -81,7 +81,7 @@ export class InputManager {
     window.removeEventListener('keyup', this.boundKeyUp);
     window.removeEventListener('blur', this.boundBlur);
     window.removeEventListener('deviceorientation', this.boundOrientation);
-    this.keys.clear();
+    this.boundBlur();
   }
 
   setTiltEnabled(enabled: boolean): void {

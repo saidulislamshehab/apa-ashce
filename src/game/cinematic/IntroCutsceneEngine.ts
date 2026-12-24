@@ -159,6 +159,8 @@ export class IntroCutsceneEngine {
     window.addEventListener('resize', this.handleResize);
     window.visualViewport?.addEventListener('resize', this.handleResize);
     this.audio.unlock();
+    window.addEventListener('touchend', this.unlockAudio);
+    window.addEventListener('keydown', this.unlockAudio);
 
     this.lastTime = performance.now();
     this.emitState();
@@ -373,6 +375,7 @@ export class IntroCutsceneEngine {
     this.scene.add(this.goat);
   }
 
+  private unlockAudio = () => this.audio.unlock();
   private budget!: RenderBudget;
   private handleResize = (): void => {
     if (!this.renderer || !this.camera) return;
@@ -865,6 +868,8 @@ export class IntroCutsceneEngine {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
     window.visualViewport?.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('touchend', this.unlockAudio);
+    window.removeEventListener('keydown', this.unlockAudio);
     this.audio.dispose();
     this.apa?.dispose();
     this.playerChar?.dispose();

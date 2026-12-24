@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
+import { constrained, touchDevice } from '../game/engine/GraphicsConfig';
 import { checkWebGL } from './Renderer';
 
 export function MenuBackdrop3D({ fail }: { fail: (reason: unknown) => void }) {
@@ -21,7 +22,7 @@ export function MenuBackdrop3D({ fail }: { fail: (reason: unknown) => void }) {
       const assets = new AssetLoader();
       const scene = new T.Scene();
       const camera = new T.PerspectiveCamera(43, 1, 0.1, 140);
-      const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+      const renderer = new T.WebGLRenderer({ antialias: !touchDevice && !constrained, powerPreference: 'low-power' });
       const lost = (event: Event) => {
         event.preventDefault();
         fail(Error('WebGL context lost'));
@@ -30,7 +31,9 @@ export function MenuBackdrop3D({ fail }: { fail: (reason: unknown) => void }) {
       const resize = () => {
         const w = el.clientWidth,
           h = el.clientHeight;
-        renderer.setSize(w, h);
+        renderer.setDrawingBufferSize(w, h, Math.min(devicePixelRatio, 1.5, Math.sqrt((constrained ? 580000 : 1600000)/(w*h))));
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
         camera.aspect = w / h;
         camera.setViewOffset(w, h, -w * (w < h ? 0 : 0.16), h * (w < h ? 0.1 : 0), w, h);
       };
@@ -50,7 +53,6 @@ export function MenuBackdrop3D({ fail }: { fail: (reason: unknown) => void }) {
         renderer.domElement.remove();
       };
       renderer.domElement.addEventListener('webglcontextlost', lost);
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       el.append(renderer.domElement);
       resize();
       window.addEventListener('resize', resize);
