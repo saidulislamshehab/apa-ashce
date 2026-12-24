@@ -1,28 +1,45 @@
-import { Play, RotateCcw, Home, Settings } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Play, RotateCcw, Settings, Home } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
-import { LOCALES } from '../data/locales';
-
+import { SettingsModal } from './SettingsModal';
+import { useLanguage } from './UI';
 export function PauseModal() {
-  const { settings, setScreen, restartGame } = useGameStore();
-  const t = LOCALES[settings.language];
-
+  const { setScreen, restartGame } = useGameStore();
+  const { t } = useLanguage();
+  const [options, setOptions] = useState(false);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.repeat) {
+        e.stopImmediatePropagation();
+        if (options) setOptions(false);
+        else setScreen('playing');
+      }
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [options, setScreen]);
+  if (options) return <SettingsModal back={() => setOptions(false)} />;
   return (
-    <div className="overlay-screen">
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 380, padding: '1.6rem', display: 'flex', flexDirection: 'column', gap: '0.8rem', textAlign: 'center' }}>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800 }}>{t.pause}</h2>
-        <button className="btn btn-green" onClick={() => setScreen('playing')}>
-          <Play size={18} /> {t.resume}
+    <div className="overlay">
+      <section className="compact">
+        <h2>{t.pause}</h2>
+        <button className="btn primary" onClick={() => setScreen('playing')}>
+          <Play />
+          {t.resume}
         </button>
-        <button className="btn btn-primary" onClick={restartGame}>
-          <RotateCcw size={18} /> {t.restart}
+        <button className="btn" onClick={restartGame}>
+          <RotateCcw />
+          {t.restart}
         </button>
-        <button className="btn" onClick={() => setScreen('settings')}>
-          <Settings size={18} /> {t.settings}
+        <button className="btn" onClick={() => setOptions(true)}>
+          <Settings />
+          {t.settings}
         </button>
         <button className="btn" onClick={() => setScreen('menu')}>
-          <Home size={18} /> {t.mainMenu}
+          <Home />
+          {t.mainMenu}
         </button>
-      </div>
+      </section>
     </div>
   );
 }

@@ -25,7 +25,11 @@ export class ParticleSystem {
   private rainPositions: Float32Array | null = null;
   private rainCount = 0;
 
-  constructor(private scene: THREE.Scene, private maxCount: number, rainCount: number) {
+  constructor(
+    private scene: THREE.Scene,
+    private maxCount: number,
+    rainCount: number,
+  ) {
     const geo = new THREE.BoxGeometry(1, 1, 1);
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
     this.instanced = new THREE.InstancedMesh(geo, mat, maxCount);
@@ -79,6 +83,11 @@ export class ParticleSystem {
     }
   }
 
+  setEnabled(enabled: boolean) {
+    this.instanced.visible = enabled;
+    if (!enabled && this.rainLines) this.rainLines.visible = false;
+  }
+
   emit(
     x: number,
     y: number,
@@ -88,7 +97,7 @@ export class ParticleSystem {
     vz: number,
     colorHex: number,
     size: number,
-    life: number
+    life: number,
   ): void {
     const p = this.particles[this.cursor];
     this.cursor = (this.cursor + 1) % this.maxCount;
@@ -116,15 +125,18 @@ export class ParticleSystem {
         (Math.random() - 0.5) * speed,
         colorHex,
         0.18 + Math.random() * 0.22,
-        0.35 + Math.random() * 0.35
+        0.35 + Math.random() * 0.35,
       );
     }
   }
 
   update(dt: number, anchorZ: number, rainIntensity: number): void {
+    if (!this.instanced.visible) return;
+    let dirty = false;
     for (let i = 0; i < this.maxCount; i++) {
       const p = this.particles[i];
       if (!p.active) continue;
+      dirty = true;
       p.life -= dt;
       if (p.life <= 0) {
         p.active = false;
@@ -144,13 +156,18 @@ export class ParticleSystem {
       this.dummy.updateMatrix();
       this.instanced.setMatrixAt(i, this.dummy.matrix);
     }
-    this.instanced.instanceMatrix.needsUpdate = true;
-    if (this.instanced.instanceColor) this.instanced.instanceColor.needsUpdate = true;
+    if (dirty) {
+      this.instanced.instanceMatrix.needsUpdate = true;
+      if (this.instanced.instanceColor) this.instanced.instanceColor.needsUpdate = true;
+    }
 
     if (this.rainLines && this.rainPositions) {
       this.rainLines.visible = rainIntensity > 0.05;
       if (this.rainLines.visible) {
-        (this.rainLines.material as THREE.LineBasicMaterial).opacity = Math.min(0.55, 0.25 + rainIntensity * 0.3);
+        (this.rainLines.material as THREE.LineBasicMaterial).opacity = Math.min(
+          0.55,
+          0.25 + rainIntensity * 0.3,
+        );
         const pos = this.rainPositions;
         for (let i = 0; i < this.rainCount; i++) {
           let x = pos[i * 6 + 0];

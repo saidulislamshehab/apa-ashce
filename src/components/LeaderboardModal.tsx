@@ -1,160 +1,147 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, Trophy, Wifi, WifiOff, Share2 } from 'lucide-react';
-import { fetchLeaderboard } from '../services/api';
-import { useGameStore } from '../store/useGameStore';
-import { LOCALES } from '../data/locales';
+import { useState, useEffect } from 'react';
+import { Trophy, RefreshCw } from 'lucide-react';
 import { CAMPAIGN_MISSIONS } from '../data/missions';
+import { useGameStore } from '../store/useGameStore';
+import { fetchLeaderboard } from '../services/api';
 import type { LeaderboardEntry, LeaderboardPeriod } from '../types/game';
-
+import { Panel, CopyScore, useLanguage } from './UI';
 export function LeaderboardModal() {
-  const { settings, setScreen, localLeaderboard } = useGameStore();
-  const t = LOCALES[settings.language];
-  const [period, setPeriod] = useState<LeaderboardPeriod>('all_time');
-  const [missionFilter, setMissionFilter] = useState<string>('');
+  const { localLeaderboard, username } = useGameStore();
+  const { bn, t } = useLanguage();
+  const [period, changePeriod] = useState<LeaderboardPeriod>('all_time');
+  const [mission, changeMission] = useState('');
+  const [attempt, retry] = useState(0);
+  const [source, setSource] = useState<'online' | 'memory' | 'offline' | 'loading'>('loading');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
-  const [source, setSource] = useState<'online' | 'offline'>('offline');
-  const [loading, setLoading] = useState(false);
-
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    fetchLeaderboard({
-      period,
-      missionId: missionFilter || undefined,
-    }).then((res) => {
+    setSource('loading');
+    fetchLeaderboard({ period, missionId: mission }).then((data) => {
       if (!active) return;
-      setSource(res.source);
-      if (res.source === 'online' && res.entries.length > 0) {
-        setEntries(res.entries);
-      } else {
-        const filtered = localLeaderboard
-          .filter((e) => !missionFilter || e.missionId === missionFilter)
-          .slice(0, 25)
-          .map((e, i) => ({
-            ...e,
-            rank: i + 1,
-            verified: false,
-          }));
-        setEntries(filtered);
-      }
-      setLoading(false);
+      setSource(data.source);
+      const cutoff = period === 'all_time' ? 0 : Date.now() - (period === 'weekly' ? 7 : 1) * 86400000;
+      setEntries(
+        data.source !== 'offline'
+          ? data.entries
+          : localLeaderboard
+              .filter((e) => (!mission || e.missionId === mission) && Date.parse(e.createdAt) >= cutoff)
+              .sort((a, b) => b.score - a.score || a.timeSec - b.timeSec)
+              .map((e, i) => ({ ...e, rank: i + 1, verified: false })),
+      );
     });
     return () => {
       active = false;
     };
-  }, [period, missionFilter, localLeaderboard]);
-
-  const handleShare = () => {
-    const top = entries[0];
-    const msg = top
-      ? `APA ASHCE? Top Score: ${top.score.toLocaleString()} by ${top.username} (${top.difficulty.toUpperCase()})!`
-      : 'Play APA ASHCE? — The Great Escape!';
-    navigator.clipboard?.writeText(msg).catch(() => {});
-  };
-
+  }, [period, mission, attempt, localLeaderboard]);
+  const top = entries[0];
+  const mine = (e: LeaderboardEntry) => e.username === username.trim();
+  const me = entries.find(mine);
   return (
-    <div className="overlay-screen">
-      <div
-        className="glass-panel"
-        style={{ width: '100%', maxWidth: 880, maxHeight: '88vh', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
-          <button className="btn" onClick={() => setScreen('menu')}>
-            <ArrowLeft size={16} />
-            {t.back}
-          </button>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.55rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Trophy size={22} color="#facc15" /> {t.leaderboard}
-          </h2>
-          <span className={`badge ${source === 'online' ? 'badge-green' : 'badge-gold'}`}>
-            {source === 'online' ? <Wifi size={12} /> : <WifiOff size={12} />}
-            {source === 'online' ? 'Global Online' : 'Local Records'}
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: '0.45rem' }}>
-            {(['daily', 'weekly', 'all_time'] as LeaderboardPeriod[]).map((p) => (
-              <button
-                key={p}
-                className={`btn ${period === p ? 'btn-primary' : ''}`}
-                style={{ padding: '0.42rem 0.85rem', fontSize: '0.84rem' }}
-                onClick={() => setPeriod(p)}
-              >
-                {p === 'daily' ? t.daily : p === 'weekly' ? t.weekly : t.allTime}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <select
-              value={missionFilter}
-              onChange={(e) => setMissionFilter(e.target.value)}
-              style={{
-                background: 'rgba(15,23,42,0.8)',
-                color: 'white',
-                border: '1px solid rgba(255,255,255,0.2)',
-                borderRadius: 10,
-                padding: '0.4rem 0.7rem',
-              }}
-            >
-              <option value="">All Missions & Modes</option>
-              <option value="endless">Endless Mode</option>
-              {CAMPAIGN_MISSIONS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  M{String(m.number).padStart(2, '0')}: {m.titleEn}
-                </option>
-              ))}
-            </select>
-            <button className="btn" style={{ padding: '0.42rem 0.75rem' }} onClick={handleShare} title={t.share}>
-              <Share2 size={15} />
+    <Panel
+      kind="board"
+      title={t.leaderboard}
+      action={
+        source !== 'loading' && top ? (
+          <CopyScore
+            text={
+              'APA ASHCE? · ' + top.username + ' · ' + top.score.toLocaleString() + ' · ' + top.difficulty
+            }
+          />
+        ) : null
+      }
+    >
+      <div className="filters">
+        <div className="tabs">
+          {(['daily', 'weekly', 'all_time'] as const).map((p) => (
+            <button className="btn" key={p} aria-pressed={period === p} onClick={() => changePeriod(p)}>
+              {p === 'daily' ? t.daily : p === 'weekly' ? t.weekly : t.allTime}
             </button>
-          </div>
+          ))}
         </div>
-
-        <div className="scroll-y" style={{ flex: 1, minHeight: 220 }}>
-          {loading ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading rankings...</div>
-          ) : entries.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
-              No scores yet — finish a chase to claim #1!
-            </div>
-          ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-              <thead>
-                <tr style={{ color: '#94a3b8', borderBottom: '1px solid rgba(255,255,255,0.12)', textAlign: 'left' }}>
-                  <th style={{ padding: '0.55rem' }}>#</th>
-                  <th style={{ padding: '0.55rem' }}>Driver</th>
-                  <th style={{ padding: '0.55rem' }}>Mission</th>
-                  <th style={{ padding: '0.55rem' }}>Diff</th>
-                  <th style={{ padding: '0.55rem', textAlign: 'right' }}>Time</th>
-                  <th style={{ padding: '0.55rem', textAlign: 'right' }}>Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((e) => (
-                  <tr key={e.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                    <td style={{ padding: '0.58rem', fontWeight: 800, color: e.rank <= 3 ? '#facc15' : '#94a3b8' }}>
-                      {e.rank}
-                    </td>
-                    <td style={{ padding: '0.58rem', fontWeight: 700 }}>{e.username}</td>
-                    <td style={{ padding: '0.58rem', color: '#cbd5e1' }}>{e.missionId}</td>
-                    <td style={{ padding: '0.58rem' }}>
-                      <span className={`badge ${e.difficulty === 'nightmare' ? 'badge-red' : e.difficulty === 'extreme' ? 'badge-gold' : 'badge-green'}`}>
-                        {e.difficulty}
-                      </span>
-                    </td>
-                    <td style={{ padding: '0.58rem', textAlign: 'right', color: '#94a3b8' }}>{e.timeSec.toFixed(1)}s</td>
-                    <td style={{ padding: '0.58rem', textAlign: 'right', fontWeight: 800, color: '#86efac' }}>
-                      {e.score.toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <select
+          aria-label={bn ? 'মিশন' : 'Mission'}
+          value={mission}
+          onChange={(e) => changeMission(e.target.value)}
+        >
+          <option value="">{bn ? 'সব মিশন ও মোড' : 'All missions & modes'}</option>
+          <option value="endless">{t.endlessMode}</option>
+          {CAMPAIGN_MISSIONS.map((m) => (
+            <option value={m.id} key={m.id}>
+              {m.number} · {bn ? m.titleBn : m.titleEn}
+            </option>
+          ))}
+        </select>
       </div>
-    </div>
+      {source === 'loading' ? (
+        <div className="skeleton" role="status">
+          {bn ? 'স্কোর লোড হচ্ছে' : 'Loading rankings…'}
+        </div>
+      ) : (
+        <>
+          <div className="board-status" role="status">
+            {source === 'memory' ? (
+              bn ? (
+                'অস্থায়ী সার্ভার রেকর্ড'
+              ) : (
+                'Server rankings · Temporary storage'
+              )
+            ) : source === 'online' ? (
+              bn ? (
+                'বিশ্ব র‍্যাঙ্কিং'
+              ) : (
+                'Global rankings'
+              )
+            ) : (
+              <>
+                {bn ? 'অফলাইন · স্থানীয় রেকর্ড' : 'Offline · Local records only'}{' '}
+                <button className="btn" onClick={() => retry(attempt + 1)}>
+                  <RefreshCw />
+                  {bn ? 'আবার চেষ্টা' : 'Retry'}
+                </button>
+              </>
+            )}
+            {me && (
+              <b>
+                {bn ? 'আপনার র‍্যাঙ্ক' : 'Your rank'} #{me.rank}
+              </b>
+            )}
+          </div>
+          {!top ? (
+            <p className="empty">{bn ? 'এখানে কোনো স্কোর নেই।' : 'No scores for this selection yet.'}</p>
+          ) : (
+            <>
+              <div className="podium">
+                {entries.slice(0, 3).map((e) => (
+                  <div className={'place p' + e.rank + (mine(e) ? ' mine' : '')} key={e.id}>
+                    <Trophy />
+                    <strong>#{e.rank}</strong>
+                    <span>{e.username}</span>
+                    <b>{e.score.toLocaleString()}</b>
+                  </div>
+                ))}
+              </div>
+              <ol>
+                {entries.map((e) => (
+                  <li key={e.id} className={mine(e) ? 'mine' : ''}>
+                    <span>#{e.rank}</span>
+                    <strong>{e.username}</strong>
+                    <small>
+                      {e.mode === 'endless'
+                        ? t.endlessMode
+                        : e.mode === 'daily'
+                          ? t.daily
+                          : 'M' + e.missionId.split('_')[1]}
+                    </small>
+                    <small>{t[e.difficulty]}</small>
+                    <small>{e.timeSec.toFixed(1)}s</small>
+                    <b>{e.score.toLocaleString()}</b>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </>
+      )}
+    </Panel>
   );
 }

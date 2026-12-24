@@ -19,15 +19,31 @@ export class AudioManager {
   private musicStep = 0;
   private howls = new Map<string, Howl>();
   private cooldowns = new Map<string, number>();
-  private settings: SettingsState;
+  private settings!: SettingsState;
   private onDialogue?: (d: ActiveDialogue) => void;
   private started = false;
   private screechCooldown = 0;
 
   constructor(settings: SettingsState, onDialogue?: (d: ActiveDialogue) => void) {
-    this.settings = { ...settings };
+    this.updateSettings(settings);
     this.onDialogue = onDialogue;
     this.preloadManifest();
+  }
+
+  private paused = false;
+  private pausedClips: Howl[] = [];
+  setPaused(paused: boolean) {
+    if (this.paused === paused) return;
+    this.paused = paused;
+    if (paused) {
+      this.ctx?.suspend().catch(() => {});
+      this.pausedClips = Array.from(this.howls.values()).filter((h) => h.playing());
+      this.pausedClips.forEach((h) => h.pause());
+    } else {
+      this.ctx?.resume().catch(() => {});
+      if (!this.settings.muted) this.pausedClips.forEach((h) => h.play());
+      this.pausedClips = [];
+    }
   }
 
   private preloadManifest(): void {
@@ -40,28 +56,41 @@ export class AudioManager {
           volume: entry.volume ?? 0.7,
           loop: Boolean(entry.loop),
           preload: true,
-        })
+        }),
       );
     }
   }
 
   updateSettings(settings: SettingsState): void {
-    this.settings = { ...settings };
+    this.settings = {
+      ...settings,
+      muted: settings.muted || settings.masterVolume === 0,
+      voiceVolume: settings.voiceVolume * settings.masterVolume,
+      musicVolume: settings.musicVolume * settings.masterVolume,
+      sfxVolume: settings.sfxVolume * settings.masterVolume,
+    };
     if (this.engineGain && this.ctx) {
       const vol = this.settings.muted ? 0 : 0.055 * this.settings.sfxVolume;
       this.engineGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.08);
     }
     if (this.rainGain && this.ctx) {
-      this.rainGain.gain.setTargetAtTime(this.settings.muted ? 0 : 0.05 * this.settings.sfxVolume, this.ctx.currentTime, 0.1);
+      this.rainGain.gain.setTargetAtTime(
+        this.settings.muted ? 0 : 0.05 * this.settings.sfxVolume,
+        this.ctx.currentTime,
+        0.1,
+      );
     }
   }
 
   unlock(): void {
+    if (this.paused) return;
     if (this.started) {
       if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
       return;
     }
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     this.ctx = new AudioCtx();
     this.started = true;
@@ -88,7 +117,13 @@ export class AudioManager {
     if (this.musicTimer !== null) return;
     const notes = [110, 110, 130.8, 110, 146.8, 130.8, 98, 110];
     this.musicTimer = window.setInterval(() => {
-      if (!this.ctx || this.ctx.state !== 'running' || this.settings.muted || this.settings.musicVolume <= 0.02) {
+      if (
+        this.paused ||
+        !this.ctx ||
+        this.ctx.state !== 'running' ||
+        this.settings.muted ||
+        this.settings.musicVolume <= 0.02
+      ) {
         return;
       }
       const now = this.ctx.currentTime;

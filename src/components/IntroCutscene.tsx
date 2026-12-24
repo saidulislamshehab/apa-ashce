@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { checkWebGL } from './Renderer';
 import { FastForward, Volume2 } from 'lucide-react';
-import {
-  IntroCutsceneEngine,
-  type CutsceneFrameState,
-} from '../game/cinematic/IntroCutsceneEngine';
+import { IntroCutsceneEngine, type CutsceneFrameState } from '../game/cinematic/IntroCutsceneEngine';
 import { useGameStore } from '../store/useGameStore';
 import { LOCALES } from '../data/locales';
 
@@ -23,7 +21,7 @@ const INITIAL_STATE: CutsceneFrameState = {
   countdown: null,
 };
 
-export function IntroCutscene() {
+export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<IntroCutsceneEngine | null>(null);
   const [frame, setFrame] = useState<CutsceneFrameState>(INITIAL_STATE);
@@ -39,15 +37,39 @@ export function IntroCutscene() {
     const el = containerRef.current;
     if (!el) return;
 
+    let finishedCountdown = false;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      fail(Error('WebGL context lost'));
+    };
+    el.addEventListener('webglcontextlost', lost, true);
     const engine = new IntroCutsceneEngine(
       el,
       selectedVehicleId,
-      settings,
-      (next) => setFrame(next),
-      () => finishIntro(!introReplayOnly)
+      {
+        ...settings,
+        muted: settings.muted || !settings.masterVolume,
+        sfxVolume: settings.sfxVolume * settings.masterVolume,
+        voiceVolume: settings.voiceVolume * settings.masterVolume,
+      },
+      (next) => {
+        finishedCountdown = next.countdown === 'GO!';
+        setFrame(next);
+      },
+      () => {
+        if (!introReplayOnly) useGameStore.setState({ cinematicCountdown: finishedCountdown });
+        finishIntro(!introReplayOnly);
+      },
+      fail,
     );
     engineRef.current = engine;
-    engine.init();
+    try {
+      checkWebGL();
+      engine.init();
+      if (!introReplayOnly) void import('../game/engine/GameEngine').catch(() => {});
+    } catch (error) {
+      fail(error);
+    }
 
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
@@ -59,7 +81,9 @@ export function IntroCutscene() {
 
     return () => {
       window.removeEventListener('keydown', onKey);
+      el.removeEventListener('webglcontextlost', lost, true);
       engine.dispose();
+      el.replaceChildren();
       engineRef.current = null;
     };
     // Run cinematic once per mount with current vehicle/settings snapshot
@@ -70,6 +94,7 @@ export function IntroCutscene() {
 
   return (
     <div
+      className="story"
       style={{
         position: 'absolute',
         inset: 0,
@@ -120,8 +145,22 @@ export function IntroCutscene() {
               </radialGradient>
             </defs>
             <rect width="1000" height="562" fill="rgba(2, 6, 12, 0.96)" mask="url(#bino-mask)" />
-            <circle cx="365" cy="281" r="198" fill="url(#lens-vignette)" stroke="rgba(148,163,184,0.45)" strokeWidth="4" />
-            <circle cx="635" cy="281" r="198" fill="url(#lens-vignette)" stroke="rgba(148,163,184,0.45)" strokeWidth="4" />
+            <circle
+              cx="365"
+              cy="281"
+              r="198"
+              fill="url(#lens-vignette)"
+              stroke="rgba(148,163,184,0.45)"
+              strokeWidth="4"
+            />
+            <circle
+              cx="635"
+              cy="281"
+              r="198"
+              fill="url(#lens-vignette)"
+              stroke="rgba(148,163,184,0.45)"
+              strokeWidth="4"
+            />
             {/* Crosshair reticle */}
             <g stroke="rgba(134, 239, 172, 0.65)" strokeWidth="1.6">
               <line x1="468" y1="281" x2="532" y2="281" />
@@ -142,7 +181,7 @@ export function IntroCutscene() {
               fontWeight: 700,
             }}
           >
-            {frame.binocularZoomText} • DIST 28.4M
+            {frame.binocularZoomText}
           </div>
         </div>
       )}
@@ -165,7 +204,8 @@ export function IntroCutscene() {
         <div
           style={{
             position: 'absolute',
-            top: '20%',
+            bottom: '17%',
+            width: '100%',
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 34,
@@ -178,7 +218,7 @@ export function IntroCutscene() {
             style={{
               display: 'inline-block',
               padding: '0.45rem 1.2rem',
-              borderRadius: 999,
+              borderRadius: 3,
               background: 'rgba(7, 16, 12, 0.72)',
               border: '1px solid rgba(250, 204, 21, 0.45)',
               color: '#fde047',
@@ -229,17 +269,17 @@ export function IntroCutscene() {
               fontFamily: 'var(--font-display)',
               fontSize: 'clamp(1.7rem, 5vw, 3.4rem)',
               fontWeight: 800,
-              color: '#fef08a',
-              textShadow: '0 6px 28px rgba(0,0,0,0.9), 0 0 18px rgba(225,29,72,0.55)',
+              color: 'var(--gold)',
+              textShadow: '0 3px 12px #000',
               lineHeight: 1.05,
             }}
           >
-            MISSION 01: আপা আসছে!
+            {isBn ? 'মিশন ০১ · আপা আসছে!' : 'Mission 01 · December-er Gujob'}
           </div>
           <div
             style={{
               padding: '0.35rem 1.05rem',
-              borderRadius: 999,
+              borderRadius: 3,
               background: 'rgba(11, 31, 23, 0.8)',
               border: '1px solid rgba(22, 163, 74, 0.65)',
               color: '#86efac',
@@ -255,7 +295,8 @@ export function IntroCutscene() {
               style={{
                 marginTop: '0.45rem',
                 fontFamily: 'var(--font-display)',
-                fontSize: frame.countdown === 'GO!' ? 'clamp(3.2rem, 9vw, 6rem)' : 'clamp(2.8rem, 8vw, 5.2rem)',
+                fontSize:
+                  frame.countdown === 'GO!' ? 'clamp(3.2rem, 9vw, 6rem)' : 'clamp(2.8rem, 8vw, 5.2rem)',
                 fontWeight: 900,
                 color: frame.countdown === 'GO!' ? '#4ade80' : '#fb7185',
                 textShadow: '0 8px 34px rgba(0,0,0,0.95)',
@@ -283,11 +324,10 @@ export function IntroCutscene() {
               frame.subtitle.speaker === 'apa'
                 ? '1px solid rgba(225, 29, 72, 0.6)'
                 : '1px solid rgba(22, 163, 74, 0.6)',
-            borderRadius: 14,
+            borderRadius: 3,
             padding: '0.6rem 1.15rem',
             textAlign: 'center',
             pointerEvents: 'none',
-            backdropFilter: 'blur(6px)',
           }}
         >
           <div
@@ -317,9 +357,7 @@ export function IntroCutscene() {
             {frame.subtitle.textBn}
           </div>
           {!isBn && (
-            <div style={{ fontSize: '0.84rem', color: '#cbd5e1', marginTop: 2 }}>
-              {frame.subtitle.textEn}
-            </div>
+            <div style={{ fontSize: '0.84rem', color: '#cbd5e1', marginTop: 2 }}>{frame.subtitle.textEn}</div>
           )}
         </div>
       )}
@@ -349,10 +387,10 @@ export function IntroCutscene() {
             fontWeight: 700,
           }}
         >
-          SCENE 0{frame.sceneIndex} / 05
+          0{frame.sceneIndex} / 05
         </div>
         <button
-          className="btn"
+          className="btn skip"
           style={{
             padding: '0.38rem 0.85rem',
             fontSize: '0.82rem',
@@ -383,7 +421,7 @@ export function IntroCutscene() {
           style={{
             width: `${(frame.progress * 100).toFixed(1)}%`,
             height: 3,
-            background: 'linear-gradient(90deg, #16a34a, #facc15, #e11d48)',
+            background: 'var(--gold)',
           }}
         />
       </div>
