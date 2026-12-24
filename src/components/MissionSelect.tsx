@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { Lock, Play, CheckCircle2, Timer, X } from 'lucide-react';
+import { Play, CheckCircle2, Timer, X } from 'lucide-react';
 import { CAMPAIGN_MISSIONS, SECRET_MISSION } from '../data/missions';
 import { DIFFICULTY_MULTIPLIERS } from '../game/systems/ScoringSystem';
+import { DIFFICULTY_CONFIG } from '../game/config/difficultyConfig';
 import { toBnDigits } from '../data/locales';
 import { useGameStore } from '../store/useGameStore';
 import type { Difficulty } from '../types/game';
 import { Panel, Stars, useLanguage } from './UI';
 
 const DIFFICULTY_OPTIONS: Array<{ id: Difficulty; label: string; desc: string }> = [
-  { id: 'hard', label: 'সহজ', desc: 'সর্বোচ্চ ১টি বাধা গাড়ি' },
-  { id: 'extreme', label: 'মোটামুটি', desc: 'সর্বোচ্চ ২টি বাধা গাড়ি' },
-  { id: 'nightmare', label: 'কঠিন', desc: 'সর্বোচ্চ ৩টি বাধা গাড়ি' },
+  { id: 'hard', label: DIFFICULTY_CONFIG.hard.labelBn, desc: DIFFICULTY_CONFIG.hard.descBn },
+  { id: 'extreme', label: DIFFICULTY_CONFIG.extreme.labelBn, desc: DIFFICULTY_CONFIG.extreme.descBn },
+  { id: 'nightmare', label: DIFFICULTY_CONFIG.nightmare.labelBn, desc: DIFFICULTY_CONFIG.nightmare.descBn },
 ];
 
 export function MissionSelect() {
@@ -27,17 +28,14 @@ export function MissionSelect() {
       action={
         <div className="tabs">
           {(['hard', 'extreme', 'nightmare'] as const).map((d) => {
-            const locked = d === 'nightmare' && !s.nightmareUnlocked;
             return (
               <button
                 key={d}
                 className="btn"
                 aria-pressed={level === d}
-                disabled={locked}
-                title={locked ? t.nightmareLocked : t.selectDifficulty}
+                title={t.selectDifficulty}
                 onClick={() => s.setSelectedDifficulty(d)}
               >
-                {locked && <Lock />}
                 {t[d]} <small>×{DIFFICULTY_MULTIPLIERS[d]}</small>
               </button>
             );

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Difficulty, MissionDef, TrafficKind } from '../../types/game';
+import { getDifficultyConfig, type DifficultyGameplayConfig } from '../config/difficultyConfig';
 import { VehicleFactory, type VehicleVisual } from '../entities/VehicleFactory';
 import { SeededRandom } from '../engine/SeededRandom';
 import { PhysicsWorld } from '../engine/PhysicsWorld';
@@ -22,11 +23,9 @@ export interface TrafficEntity {
 
 export class TrafficSystem {
   private entities: TrafficEntity[] = [];
-  // Retain at most one idle visual per kind. Each spawn still gets a new
-  // simulation entity, collider, random lane, speed and score state.
-  private spare = new Map<TrafficKind, VehicleVisual>();
   private spawnTimer = 0;
   private idCounter = 0;
+  private diffCfg: DifficultyGameplayConfig;
 
   constructor(
     private scene: THREE.Scene,
@@ -37,14 +36,9 @@ export class TrafficSystem {
     private rng: SeededRandom,
     private maxTraffic: number
   ) {
-    // Enforce difficulty-based simultaneous obstacle vehicle caps:
-    // সহজ (hard) = 1, মোটামুটি (extreme) = 2, কঠিন (nightmare) = 3
-    const capByDifficulty: Record<Difficulty, number> = {
-      hard: 1,
-      extreme: 2,
-      nightmare: 3,
-    };
-    this.maxTraffic = Math.min(this.maxTraffic, capByDifficulty[this.difficulty] ?? 1);
+    this.diffCfg = getDifficultyConfig(this.difficulty);
+    // Scale civilian traffic capacity smoothly by difficulty configuration
+    this.maxTraffic = Math.max(6, Math.round(this.maxTraffic * this.diffCfg.trafficCapFactor));
   }
 
   getLaneCenter(lane: number): number {
@@ -54,14 +48,21 @@ export class TrafficSystem {
   }
 
   initAhead(playerZ: number): void {
-    for (let i = 0; i < Math.min(8, this.maxTraffic); i++) {
-      this.spawnOne(playerZ - 55 - i * 38);
+    const initialCount = Math.min(
+      this.difficulty === 'hard' ? 4 : this.difficulty === 'extreme' ? 7 : 10,
+      this.maxTraffic
+    );
+    for (let i = 0; i < initialCount; i++) {
+      this.spawnOne(playerZ - 52 - i * Math.max(24, this.diffCfg.minTrafficZGap));
     }
   }
 
   private pickKind(): TrafficKind {
     if (this.mission.theme === 'rural_shortcut') {
       return this.rng.pick(['rickshaw', 'bicycle', 'cng', 'goat', 'truck', 'sedan']);
+    }
+    if (this.difficulty === 'nightmare') {
+      return this.rng.pick(['bus', 'truck', 'bus', 'cng', 'rickshaw', 'sedan', 'truck']);
     }
     if (this.mission.theme === 'dhaka_jam' || this.mission.theme === 'mirpur_jam') {
       return this.rng.pick(['bus', 'cng', 'rickshaw', 'bus', 'cng', 'sedan', 'truck']);
@@ -77,14 +78,19 @@ export class TrafficSystem {
     const lane = forcedLane ?? this.rng.int(0, lanes - 1);
     const x = this.getLaneCenter(lane);
 
-    // Avoid overlapping or unavoidable traffic formations: keep generous spacing
+    // Collision-safe spacing AND guarantee at least 1 open lane across every Z band
+    const occupiedLanesInBand = new Set<number>();
     for (const e of this.entities) {
-      if (Math.abs(e.z - zPos) < 28) return null;
-      if (Math.abs(e.x - x) < 2.6 && Math.abs(e.z - zPos) < 36) return null;
+      if (Math.abs(e.x - x) < 2.6 && Math.abs(e.z - zPos) < this.diffCfg.minTrafficZGap) return null;
+      if (Math.abs(e.z - zPos) < 22) occupiedLanesInBand.add(e.lane);
+    }
+    occupiedLanesInBand.add(lane);
+    if (occupiedLanesInBand.size >= lanes) {
+      return null; // Never generate an unavoidable wall blocking every lane
     }
 
     // Authentic Bangladeshi left-side traffic:
-    // Left lanes (0..floor(lanes/2)-1) go forward (-Z); rightmost lane may be oncoming (+Z)
+    // Left lanes go forward (-Z); rightmost lane may be oncoming (+Z)
     const oncoming = lane === lanes - 1 && kind !== 'goat' && this.mission.theme !== 'flyover' && this.rng.next() < 0.6;
     const baseSpeedMap: Record<TrafficKind, number> = {
       bus: 12,
@@ -96,13 +102,12 @@ export class TrafficSystem {
       goat: 0.8,
       wedding_van: 7.5,
     };
-    const speed = (oncoming ? -1 : 1) * baseSpeedMap[kind] * this.rng.range(0.82, 1.18);
+    const speed =
+      (oncoming ? -1 : 1) * baseSpeedMap[kind] * this.diffCfg.trafficSpeedFactor * this.rng.range(0.84, 1.16);
 
-    const visual = this.spare.get(kind) ?? this.factory.createTrafficVehicle(kind);
-    this.spare.delete(kind);
-    visual.group.rotation.y = oncoming ? Math.PI : 0;
-    for (const wheel of visual.wheels) wheel.rotation.x = 0;
+    const visual = this.factory.createTrafficVehicle(kind);
     visual.group.position.set(x, 0, zPos);
+    if (oncoming) visual.group.rotation.y = Math.PI;
     this.scene.add(visual.group);
 
     const entity: TrafficEntity = {
@@ -126,8 +131,8 @@ export class TrafficSystem {
   }
 
   update(dt: number, playerX: number, playerZ: number, playerSpeed: number): { nearMisses: number } {
-    const diffMult = this.difficulty === 'nightmare' ? 1.35 : this.difficulty === 'extreme' ? 1.18 : 1.0;
-    const spawnInterval = Math.max(0.28, 1.05 / (this.mission.trafficDensity * diffMult));
+    const effectiveDensity = Math.max(0.18, this.mission.trafficDensity * this.diffCfg.trafficDensity);
+    const spawnInterval = Math.max(0.32, 0.92 / effectiveDensity);
 
     this.spawnTimer += dt;
     if (this.spawnTimer >= spawnInterval) {
@@ -184,7 +189,6 @@ export class TrafficSystem {
       // Despawn behind camera or far ahead
       if (e.z > playerZ + 38 || e.z < playerZ - 260) {
         this.scene.remove(e.visual.group);
-        if (!this.spare.has(e.kind)) this.spare.set(e.kind, e.visual);
         this.physics.remove(e.id);
         this.entities.splice(i, 1);
       }
@@ -202,7 +206,6 @@ export class TrafficSystem {
       this.scene.remove(e.visual.group);
       this.physics.remove(e.id);
     }
-    this.spare.clear();
     this.entities = [];
   }
 }

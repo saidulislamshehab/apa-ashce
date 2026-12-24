@@ -38,7 +38,8 @@ export class RoadSystem {
     private assets: AssetLoader,
     private mission: MissionDef,
     private rng: SeededRandom,
-    private propDensity: number
+    private propDensity: number,
+    private obstacleChance = 1.0
   ) {
     this.envFactory = new EnvironmentFactory(assets);
     this.checkpointIntervalZ = Math.max(240, 1200 / Math.max(2, Math.min(6, mission.checkpoints)));
@@ -182,7 +183,7 @@ export class RoadSystem {
     const w = this.mission.roadWidth;
 
     // Speed breaker (authentic yellow-black Dhaka stripes!)
-    if (this.rng.next() < 0.58) {
+    if (this.rng.next() < Math.min(0.9, 0.52 * this.obstacleChance)) {
       const bz = this.rng.range(-18, 18);
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(w * 0.88, 0.28, 1.35),
@@ -203,7 +204,7 @@ export class RoadSystem {
     }
 
     // Pothole
-    if (this.rng.next() < 0.52) {
+    if (this.rng.next() < Math.min(0.85, 0.48 * this.obstacleChance)) {
       const px = this.rng.range(-w * 0.34, w * 0.34);
       const pz = this.rng.range(-20, 20);
       const pot = new THREE.Mesh(
@@ -247,7 +248,7 @@ export class RoadSystem {
     }
 
     // Construction barrier (always leaves at least 60% width clear!)
-    if (this.rng.next() < 0.32) {
+    if (this.rng.next() < Math.min(0.65, 0.3 * this.obstacleChance)) {
       const cx = this.rng.range(-w * 0.3, w * 0.3);
       const cz = this.rng.range(-22, 22);
       const bar = this.createBarrierMesh(3.8);

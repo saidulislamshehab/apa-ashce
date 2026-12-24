@@ -157,11 +157,7 @@ export const useGameStore = create<GameStoreState>()(
 
       startGame: (mode, missionId, difficulty, skipIntro = false) => {
         const state = get();
-        const chosenDiff =
-          difficulty ??
-          (state.selectedDifficulty === 'nightmare' && !state.nightmareUnlocked
-            ? 'extreme'
-            : state.selectedDifficulty);
+        const chosenDiff = difficulty ?? state.selectedDifficulty;
         let chosenMission = missionId ?? state.selectedMissionId;
         let seed = Math.floor(Math.random() * 900000) + 100000;
         if (mode === 'daily') {

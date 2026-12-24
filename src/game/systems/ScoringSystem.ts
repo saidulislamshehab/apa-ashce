@@ -1,9 +1,10 @@
 import type { Difficulty, ScoreBreakdown } from '../../types/game';
+import { DIFFICULTY_CONFIG } from '../config/difficultyConfig';
 
 export const DIFFICULTY_MULTIPLIERS: Record<Difficulty, number> = {
-  hard: 1.0,
-  extreme: 1.45,
-  nightmare: 2.0,
+  hard: DIFFICULTY_CONFIG.hard.scoreMultiplier,
+  extreme: DIFFICULTY_CONFIG.extreme.scoreMultiplier,
+  nightmare: DIFFICULTY_CONFIG.nightmare.scoreMultiplier,
 };
 
 export function computeScoreBreakdown(input: {

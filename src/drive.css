@@ -199,6 +199,41 @@ section.target {
 .target .meter {
   color: var(--red);
 }
+.diff-tag {
+  font-size: 0.72em;
+  color: var(--gold);
+  border: 1px solid rgba(255, 192, 41, 0.4);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.target-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 5px;
+}
+.target-row {
+  display: grid;
+  grid-template-columns: 3.6em 1fr 2.2em;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74em;
+}
+.target-row.disabled {
+  opacity: 0.42;
+  text-decoration: line-through;
+}
+.target-row.disabled .meter {
+  color: var(--green);
+}
+.target-row .meter {
+  margin-top: 0 !important;
+  height: 6px;
+}
+.target-row em {
+  text-align: right;
+  font-style: normal;
+  font-weight: 700;
+}
 .meter {
   display: block;
   width: 100%;

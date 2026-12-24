@@ -206,6 +206,16 @@ export interface MinimapBlip {
   kind: 'player' | 'target' | 'decoy' | 'traffic' | 'checkpoint' | 'shortcut' | 'powerup';
 }
 
+export interface TargetHudStatus {
+  id: string;
+  label: string;
+  hp: number;
+  maxHp: number;
+  disabled: boolean;
+  distanceM: number;
+  personality: 'evasive' | 'lane_changer' | 'erratic';
+}
+
 export interface HudSnapshot {
   speedKmh: number;
   gear: number;
@@ -214,6 +224,9 @@ export interface HudSnapshot {
   targetHp: number;
   targetMaxHp: number;
   targetDistanceM: number;
+  targets: TargetHudStatus[];
+  targetsRemaining: number;
+  targetsTotal: number;
   nitro: number;
   nitroMax: number;
   fuel: number;
@@ -291,6 +304,8 @@ export interface MissionResult {
   civilianHits: number;
   distanceM: number;
   endlessWave: number;
+  targetsDisabled?: number;
+  targetsTotal?: number;
   newlyUnlockedAchievements: string[];
   newlyUnlockedVehicles: VehicleId[];
   isPersonalBest: boolean;
