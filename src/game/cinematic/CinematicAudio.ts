@@ -185,8 +185,8 @@ export class CinematicAudio {
       }
     };
 
-    // Scene 01 (0–3.2s): Play custom intro voice (lower volume for first 1s, then normal)
-    fire('s1_bg_voice', 0.05, () => {
+    // Start custom intro voice after 6s (lower volume for first 1s, then normal)
+    fire('s1_bg_voice', 6.0, () => {
       if (this.settings.muted || this.settings.voiceVolume <= 0.02) return;
       const howl = this.howls.get('intro_bg_voice');
       if (!howl) return;
