@@ -8,7 +8,6 @@ import {
   Award,
   Settings,
   CircleHelp,
-  Globe,
   Volume2,
   VolumeX,
   ChevronsRight,
@@ -19,6 +18,7 @@ import {
 import { useGameStore } from '../store/useGameStore';
 import { VEHICLE_MAP } from '../data/vehicles';
 import { CAMPAIGN_MISSIONS } from '../data/missions';
+import { toBnDigits } from '../data/locales';
 import { useLanguage } from './UI';
 
 export function MainMenu({ live, toggle }: { live: boolean; toggle: () => void }) {
@@ -42,13 +42,9 @@ export function MainMenu({ live, toggle }: { live: boolean; toggle: () => void }
       <header className="menu-top">
         <div className="profile">
           <span className="flag" />
-          <strong>{username || 'DhakaDrifter'}</strong>
+          <strong>{username || 'ঢাকা ড্রিফটার'}</strong>
         </div>
         <div className="tools">
-          <button onClick={() => updateSettings({ language: bn ? 'en' : 'bn' })}>
-            <Globe />
-            {bn ? 'EN' : 'বাংলা'}
-          </button>
           <button
             aria-label={soundLabel}
             title={soundLabel}
@@ -89,27 +85,27 @@ export function MainMenu({ live, toggle }: { live: boolean; toggle: () => void }
       <aside className="menu-stats">
         <div>
           <Flag />
-          {bn ? 'মিশন' : 'Missions'}
+          মিশন
           <b>
-            {done}
-            <em> / 10</em>
+            {toBnDigits(done)}
+            <em> / ১০</em>
           </b>
         </div>
         <div>
           <Trophy />
-          {bn ? 'এন্ডলেস সেরা' : 'Endless best'}
-          <b>{endlessBestScore.toLocaleString()}</b>
+          অন্তহীন সেরা
+          <b>{toBnDigits(endlessBestScore.toLocaleString())}</b>
         </div>
       </aside>
       <button
         className="view-car"
         onClick={toggle}
         aria-pressed={live}
-        title={bn ? 'গাড়ি দেখুন' : 'Toggle 3D vehicle view'}
+        title="গাড়ি দেখুন"
       >
         {live ? <Image /> : <Box />}
-        {bn ? vehicle.nameBn : vehicle.nameEn}
-        <span>{live ? (bn ? 'ফিরুন' : 'Artwork') : '3D'}</span>
+        {vehicle.nameBn}
+        <span>{live ? 'ছবি' : '৩ডি'}</span>
       </button>
       <footer>
         <nav>

@@ -1,5 +1,6 @@
 import { Trash2, Monitor, Volume2, Gamepad2 } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
+import { toBnDigits } from '../data/locales';
 import { Panel, useLanguage } from './UI';
 
 export function SettingsModal({ back }: { back?: () => void }) {
@@ -28,7 +29,7 @@ export function SettingsModal({ back }: { back?: () => void }) {
     return (
       <label className="slider">
         {label}
-        <output>{Math.round(s[key] * 100)}%</output>
+        <output>{toBnDigits(Math.round(s[key] * 100))}%</output>
         <input
           type="range"
           aria-label={label}
@@ -96,16 +97,6 @@ export function SettingsModal({ back }: { back?: () => void }) {
               maxLength={20}
               onChange={(e) => setUsername(e.target.value)}
             />
-          </label>
-          <label>
-            {t.language}
-            <select
-              value={s.language}
-              onChange={(e) => update({ language: e.target.value === 'en' ? 'en' : 'bn' })}
-            >
-              <option value="en">English</option>
-              <option value="bn">বাংলা</option>
-            </select>
           </label>
           {toggle('tiltSteering', t.tiltSteering)}
           {toggle('cameraShake', bn ? 'ক্যামেরা শেক' : 'Camera shake')}

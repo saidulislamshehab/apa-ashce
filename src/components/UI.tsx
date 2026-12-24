@@ -4,8 +4,7 @@ import { useGameStore } from '../store/useGameStore';
 import { LOCALES } from '../data/locales';
 
 export function useLanguage() {
-  const language = useGameStore((s) => s.settings.language);
-  return { t: LOCALES[language], bn: language === 'bn' };
+  return { t: LOCALES.bn, bn: true };
 }
 export function Panel({
   title,

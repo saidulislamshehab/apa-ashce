@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -8,19 +8,20 @@
     />
     <meta
       name="description"
-      content="APA ASHCE? — The Great Escape. A satirical, fast-paced 3D Bangladeshi arcade car-chase game. Chase the getaway car across Dhaka highways, flyovers, rural shortcuts, foggy nights, and ferry ghats!"
+      content="আপা আসছে? — মহাপলায়ন। একটি হাস্যরসাত্মক ও দ্রুতগতির থ্রিডি বাংলাদেশি আর্কেড কার-চেজ গেম। ঢাকার হাইওয়ে, ফ্লাইওভার, গ্রামীণ শর্টকাট ও ফেরিঘাট পেরিয়ে পালানো গাড়ি ধরুন!"
     />
-    <meta property="og:title" content="APA ASHCE? — The Great Escape | আপা আসছে?" />
+    <meta property="og:title" content="আপা আসছে? — মহাপলায়ন" />
     <meta
       property="og:description"
-      content="High-speed 3D Bangladeshi arcade car chase! 10 campaign missions, adaptive getaway AI, decoys, CNGs, rickshaws, fog, flyovers & global leaderboard."
+      content="হাই-স্পিড থ্রিডি বাংলাদেশি আর্কেড কার চেজ! ১০টি মিশন, সিএনজি, রিকশা, ফ্লাইওভার ও লিডারবোর্ড।"
     />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#0b1f17" />
     <link rel="preload" as="image" href="/assets/backgrounds/dhaka.webp" fetchpriority="high" />
     <style>
-      body {margin:0;background:#070f15;color:#fff}
-      #boot {position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:600 15px system-ui;gap:14px}
+      html,body {margin:0;background:#000;color:#fff}
+      #boot {position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:600 15px system-ui;gap:14px;background:#000;animation:slow-boot 3s steps(1) backwards}
+      @keyframes slow-boot {from {color:transparent;visibility:hidden} to {visibility:visible}}
       #boot strong {font:italic 900 38px Impact,sans-serif;color:#ffc235}
       #boot progress {width:100%;accent-color:#ffc235}
       #boot a {color:white}
@@ -30,14 +31,14 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1f17'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23e11d48'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2316a34a' stroke-width='4'/%3E%3C/svg%3E"
     />
-    <title>APA ASHCE? — The Great Escape | আপা আসছে?</title>
+    <title>আপা আসছে? — মহাপলায়ন</title>
   </head>
   <body>
     <div id="root"><div id="boot" role="status">
-      <strong>APA ASHCE?</strong>
-      <progress aria-label="Loading"></progress>
-      <span>Loading the game…</span>
-      <a href="">Reload</a>
+      <strong>আপা আসছে?</strong>
+      <progress aria-label="লোড হচ্ছে"></progress>
+      <span>গেম লোড হচ্ছে…</span>
+      <a href="">পুনরায় লোড করুন</a>
     </div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

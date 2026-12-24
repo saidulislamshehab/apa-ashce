@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { checkWebGL } from './Renderer';
-import { FastForward, Volume2 } from 'lucide-react';
+import { FastForward } from 'lucide-react';
 import { IntroCutsceneEngine, type CutsceneFrameState } from '../game/cinematic/IntroCutsceneEngine';
 import { useGameStore } from '../store/useGameStore';
-import { LOCALES } from '../data/locales';
+import { LOCALES, toBnDigits } from '../data/locales';
 
 const INITIAL_STATE: CutsceneFrameState = {
   timeSec: 0,
@@ -53,7 +53,7 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
         voiceVolume: settings.voiceVolume * settings.masterVolume,
       },
       (next) => {
-        finishedCountdown = next.countdown === 'GO!';
+        finishedCountdown = next.countdown === 'শুরু!';
         setFrame(next);
       },
       () => {
@@ -242,7 +242,7 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
               fontWeight: 700,
             }}
           >
-            {isBn ? 'এক কুয়াশাচ্ছন্ন সকাল...' : 'A Foggy December Morning...'}
+            এক কুয়াশাচ্ছন্ন সকাল...
           </div>
         </div>
       )}
@@ -274,7 +274,7 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
               lineHeight: 1.05,
             }}
           >
-            {isBn ? 'মিশন ০১ · আপা আসছে!' : 'Mission 01 · December-er Gujob'}
+            মিশন ০১ · আপা আসছে!
           </div>
           <div
             style={{
@@ -296,68 +296,14 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
                 marginTop: '0.45rem',
                 fontFamily: 'var(--font-display)',
                 fontSize:
-                  frame.countdown === 'GO!' ? 'clamp(3.2rem, 9vw, 6rem)' : 'clamp(2.8rem, 8vw, 5.2rem)',
+                  frame.countdown === 'শুরু!' ? 'clamp(3.2rem, 9vw, 6rem)' : 'clamp(2.8rem, 8vw, 5.2rem)',
                 fontWeight: 900,
-                color: frame.countdown === 'GO!' ? '#4ade80' : '#fb7185',
+                color: frame.countdown === 'শুরু!' ? '#4ade80' : '#fb7185',
                 textShadow: '0 8px 34px rgba(0,0,0,0.95)',
               }}
             >
               {frame.countdown}
             </div>
-          )}
-        </div>
-      )}
-
-      {/* Dialogue Subtitles */}
-      {frame.subtitle && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: `calc(${barHeight} + 1.1rem)`,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 35,
-            maxWidth: 'min(90vw, 580px)',
-            width: 'max-content',
-            background: 'rgba(7, 16, 12, 0.82)',
-            border:
-              frame.subtitle.speaker === 'apa'
-                ? '1px solid rgba(225, 29, 72, 0.6)'
-                : '1px solid rgba(22, 163, 74, 0.6)',
-            borderRadius: 3,
-            padding: '0.6rem 1.15rem',
-            textAlign: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontSize: '0.72rem',
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              color: frame.subtitle.speaker === 'apa' ? '#fda4af' : '#86efac',
-              marginBottom: '0.15rem',
-            }}
-          >
-            <Volume2 size={13} />
-            {frame.subtitle.speaker === 'apa' ? (isBn ? 'আপা' : 'APA') : isBn ? 'আপনি' : 'YOU'}
-          </div>
-          <div
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(1.05rem, 2.5vw, 1.35rem)',
-              fontWeight: 800,
-              color: '#ffffff',
-            }}
-          >
-            {frame.subtitle.textBn}
-          </div>
-          {!isBn && (
-            <div style={{ fontSize: '0.84rem', color: '#cbd5e1', marginTop: 2 }}>{frame.subtitle.textEn}</div>
           )}
         </div>
       )}
@@ -387,7 +333,7 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
             fontWeight: 700,
           }}
         >
-          0{frame.sceneIndex} / 05
+          দৃশ্য ০{toBnDigits(frame.sceneIndex)} / ০৫
         </div>
         <button
           className="btn skip"

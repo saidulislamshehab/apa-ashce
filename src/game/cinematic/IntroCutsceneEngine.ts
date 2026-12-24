@@ -28,7 +28,7 @@ export interface CutsceneFrameState {
   } | null;
   shockFlash: number; // 0..1
   showMissionTitle: boolean;
-  countdown: '3' | '2' | '1' | 'GO!' | null;
+  countdown: '৩' | '২' | '১' | 'শুরু!' | null;
 }
 
 interface BirdActor {
@@ -826,31 +826,18 @@ export class IntroCutsceneEngine {
     const binocularOpacity = t >= 6.5 && t <= 9.08 ? binoIn * binoOut : 0;
     const focusT = smoothstep(6.75, 8.05, t);
     const binocularBlurPx = binocularOpacity > 0 ? (1 - focusT) * 8.5 : 0;
-    const binocularZoomText = focusT < 0.95 ? `ZOOM ${(2.4 + focusT * 5.6).toFixed(1)}x • FOCUSING...` : 'ZOOM 8.0x • LOCKED';
+    const binocularZoomText = focusT < 0.95 ? `জুম ${(2.4 + focusT * 5.6).toFixed(1)}x • ফোকাস হচ্ছে...` : 'জুম ৮.০x • লকড';
 
-    let subtitle: CutsceneFrameState['subtitle'] = null;
-    if (t >= 9.05 && t <= 11.45) {
-      subtitle = {
-        speaker: 'player',
-        textBn: '“আরে মামা! এইটা তো আপা!”',
-        textEn: '“Whoa Mama! That’s Apa!”',
-      };
-    } else if (t >= 11.5 && t <= 12.6) {
-      subtitle = {
-        speaker: 'apa',
-        textBn: '“ড্রাইভার, গাড়ি চালাও!”',
-        textEn: '“Driver, floor it!!”',
-      };
-    }
+    const subtitle: CutsceneFrameState['subtitle'] = null;
 
     const shockFlash = t >= 9.02 && t <= 9.38 ? (1 - (t - 9.02) / 0.36) * 0.7 : 0;
     const showMissionTitle = t >= 12.15 && t <= 14.98;
 
     let countdown: CutsceneFrameState['countdown'] = null;
-    if (t >= 14.5) countdown = 'GO!';
-    else if (t >= 13.95) countdown = '1';
-    else if (t >= 13.35) countdown = '2';
-    else if (t >= 12.75) countdown = '3';
+    if (t >= 14.5) countdown = 'শুরু!';
+    else if (t >= 13.95) countdown = '১';
+    else if (t >= 13.35) countdown = '২';
+    else if (t >= 12.75) countdown = '৩';
 
     this.onState({
       timeSec: t,

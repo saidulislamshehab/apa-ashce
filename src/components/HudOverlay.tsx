@@ -1,6 +1,7 @@
 import { Pause, Shield, Zap, Compass, Radar, Fuel, Timer, Crosshair, ChevronsUp } from 'lucide-react';
 import { useGameStore, useHud } from '../store/useGameStore';
 import { getMissionById } from '../data/missions';
+import { toBnDigits } from '../data/locales';
 import { Meter, useLanguage } from './UI';
 
 export function HudOverlay({ onPause }: { onPause: () => void }) {
@@ -17,7 +18,7 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
         : mission.titleEn
       : h.mode === 'daily'
         ? t.dailyChallenge
-        : t.endlessMode + ' · W' + h.endlessWave;
+        : t.endlessMode + ' · তরঙ্গ ' + toBnDigits(h.endlessWave);
   const alert =
     (h.wrongWayWarning && t.wrongWay) ||
     h.discoveredDecoyWarning ||
@@ -25,7 +26,6 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
     (h.isUTurnActive && (bn ? 'ইউ টার্ন' : 'U-turn')) ||
     (h.shortcutPrompt && (bn ? 'শর্টকাট +৩২০' : 'Shortcut +320')) ||
     h.activeEventText?.replace(/^\S+ /, '');
-  const dialogue = h.activeDialogue;
   return (
     <div className="hud">
       {h.damageFlash > 0 && <div className="flash" style={{ opacity: h.damageFlash }} />}
@@ -33,14 +33,14 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
         <section className="score">
           <div className="mission-name">{title}</div>
           <div>
-            <strong key={Math.floor(h.score / 100)}>{h.score.toLocaleString()}</strong>
-            {h.combo > 1 && <em>×{h.combo}</em>}
+            <strong key={Math.floor(h.score / 100)}>{toBnDigits(h.score.toLocaleString())}</strong>
+            {h.combo > 1 && <em>×{toBnDigits(h.combo)}</em>}
           </div>
           <div className={h.timeRemainingSec < 18 ? 'danger' : ''}>
             <Timer />
-            {h.timeRemainingSec.toFixed(1)}s
+            {toBnDigits(h.timeRemainingSec.toFixed(1))} সে.
             <small>
-              {t.checkpoint} {h.checkpoint}/{h.totalCheckpoints}
+              {t.checkpoint} {toBnDigits(h.checkpoint)}/{toBnDigits(h.totalCheckpoints)}
             </small>
           </div>
         </section>
@@ -48,7 +48,7 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
           <div>
             <Crosshair />
             {t.target}
-            <b>{h.targetDistanceM} m</b>
+            <b>{toBnDigits(h.targetDistanceM)} মি.</b>
           </div>
           <Meter value={h.targetHp / h.targetMaxHp} />
         </section>
@@ -75,7 +75,7 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
       <div className="hud-bottom">
         <div className="condition">
           <div className="effects">
-            {fps && <span>{h.fps} FPS</span>}
+            {fps && <span>{toBnDigits(h.fps)} এফপিএস</span>}
             {h.shieldActiveSec > 0 && (
               <span>
                 <Shield />
@@ -107,15 +107,15 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
             <div>
               <Shield />
               {t.durability}
-              <b>{Math.round(hp * 100)}%</b>
+              <b>{toBnDigits(Math.round(hp * 100))}%</b>
             </div>
             <Meter value={hp} />
           </section>
         </div>
         <section className="speed">
           <div>
-            G{h.gear}
-            <b>{h.speedKmh}</b> {t.speed}
+            গিয়ার {toBnDigits(h.gear)}
+            <b>{toBnDigits(h.speedKmh)}</b> {t.speed}
           </div>
           <div className="nitro">
             <ChevronsUp />
@@ -123,18 +123,13 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
             {mission.fuelEnabled && (
               <b>
                 <Fuel />
-                {h.fuel}%
+                {toBnDigits(h.fuel)}%
               </b>
             )}
           </div>
           <Meter value={h.nitro / h.nitroMax} />
         </section>
       </div>
-      {dialogue && (
-        <p key={dialogue.timestamp} className="radio">
-          {bn ? dialogue.textBn : dialogue.textEn}
-        </p>
-      )}
     </div>
   );
 }
