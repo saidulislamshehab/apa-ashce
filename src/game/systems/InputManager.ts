@@ -1,9 +1,12 @@
+import type { SteeringMode, TiltSensitivity } from '../../types/game';
+import { sharedTiltController } from './TiltSteeringController';
+
 export interface ControlInput {
   throttle: boolean;
   brake: boolean;
   left: boolean;
   right: boolean;
-  steerAnalog: number; // -1..1 (used by tilt/touch)
+  steerAnalog: number; // -1..1 (keyboard, touch buttons, virtual joystick, or gyroscope)
   drift: boolean;
   nitro: boolean;
   horn: boolean;
@@ -11,15 +14,6 @@ export interface ControlInput {
 
 export class InputManager {
   private paused = false;
-  setPaused(value: boolean) {
-    this.paused = value;
-    this.boundBlur();
-  }
-  private boundBlur = () => {
-    this.tiltSteer = 0;
-    this.keys.clear();
-    for (const key of Object.keys(this.touch) as (keyof typeof this.touch)[]) this.touch[key] = false;
-  }
   private keys = new Set<string>();
   private touch = {
     throttle: false,
@@ -29,10 +23,25 @@ export class InputManager {
     drift: false,
     nitro: false,
   };
-  private tiltEnabled = false;
-  private tiltSteer = 0;
+  private steeringMode: SteeringMode = 'touch';
+  private joystickSteer = 0;
   private onPauseToggle?: () => void;
   private onHorn?: () => void;
+  private tilt = sharedTiltController;
+
+  setPaused(value: boolean) {
+    this.paused = value;
+    this.tilt.setPaused(value);
+    this.boundBlur();
+  }
+
+  private boundBlur = () => {
+    this.joystickSteer = 0;
+    this.keys.clear();
+    for (const key of Object.keys(this.touch) as (keyof typeof this.touch)[]) {
+      this.touch[key] = false;
+    }
+  };
 
   private boundKeyDown = (e: KeyboardEvent) => {
     if (this.paused && e.code !== 'Escape') return;
@@ -53,58 +62,91 @@ export class InputManager {
     this.keys.delete(e.code);
   };
 
-  private boundOrientation = (e: DeviceOrientationEvent) => {
-    if (this.paused || !this.tiltEnabled) {
-      this.tiltSteer = 0;
-      return;
-    }
-    const angle = screen.orientation?.angle ?? (window as Window & {orientation?:number}).orientation;
-    const sign = angle === 270 || angle === -90 ? -1 : 1;
-    const raw = window.innerWidth > window.innerHeight ? sign * (e.beta ?? 0) : (e.gamma ?? 0);
-    const deadzone = 4;
-    const clamped = Math.max(-28, Math.min(28, raw));
-    if (Math.abs(clamped) < deadzone) this.tiltSteer = 0;
-    else this.tiltSteer = Math.sign(clamped) * ((Math.abs(clamped) - deadzone) / (28 - deadzone));
-  };
-
   attach(onPauseToggle?: () => void, onHorn?: () => void): void {
     this.onPauseToggle = onPauseToggle;
     this.onHorn = onHorn;
     window.addEventListener('keydown', this.boundKeyDown, { passive: false });
     window.addEventListener('keyup', this.boundKeyUp);
     window.addEventListener('blur', this.boundBlur);
-    window.addEventListener('deviceorientation', this.boundOrientation);
+    if (this.steeringMode === 'tilt') {
+      this.tilt.enableTiltSteering();
+    } else {
+      this.tilt.disableTiltSteering();
+    }
   }
 
   detach(): void {
     window.removeEventListener('keydown', this.boundKeyDown);
     window.removeEventListener('keyup', this.boundKeyUp);
     window.removeEventListener('blur', this.boundBlur);
-    window.removeEventListener('deviceorientation', this.boundOrientation);
+    this.tilt.disableTiltSteering();
     this.boundBlur();
   }
 
-  setTiltEnabled(enabled: boolean): void {
-    this.tiltEnabled = enabled;
-    if (!enabled) this.tiltSteer = 0;
+  setSteeringMode(mode: SteeringMode): void {
+    this.steeringMode = mode;
+    this.joystickSteer = 0;
+    this.touch.left = false;
+    this.touch.right = false;
+    if (mode === 'tilt') {
+      this.tilt.enableTiltSteering();
+    } else {
+      this.tilt.disableTiltSteering();
+    }
   }
 
-  setTouch(partial: Partial<typeof this.touch>): void {
-    if (!this.paused) Object.assign(this.touch, partial);
+  setTiltSensitivity(level: TiltSensitivity): void {
+    this.tilt.setSteeringSensitivity(level);
+  }
+
+  setTiltEnabled(enabled: boolean): void {
+    this.setSteeringMode(enabled ? 'tilt' : 'touch');
+  }
+
+  calibrateTilt(): boolean {
+    return this.tilt.calibrateSteering();
+  }
+
+  setTouch(partial: Partial<typeof this.touch> & { joystickSteer?: number }): void {
+    if (this.paused) return;
+    if (typeof partial.joystickSteer === 'number') {
+      this.joystickSteer = Math.max(-1, Math.min(1, partial.joystickSteer));
+    }
+    const { joystickSteer: _ignored, ...buttons } = partial;
+    Object.assign(this.touch, buttons);
   }
 
   read(): ControlInput {
     const k = this.keys;
-    const left = k.has('KeyA') || k.has('ArrowLeft') || this.touch.left;
-    const right = k.has('KeyD') || k.has('ArrowRight') || this.touch.right;
+    const kbLeft = k.has('KeyA') || k.has('ArrowLeft');
+    const kbRight = k.has('KeyD') || k.has('ArrowRight');
     const throttle = k.has('KeyW') || k.has('ArrowUp') || this.touch.throttle;
     const brake = k.has('KeyS') || k.has('ArrowDown') || this.touch.brake;
     const drift = k.has('Space') || this.touch.drift;
     const nitro = k.has('ShiftLeft') || k.has('ShiftRight') || this.touch.nitro;
+
+    // Desktop keyboard always takes immediate priority when pressed.
+    // On mobile, ONLY the selected steering mode affects steering (zero fighting).
     let steerAnalog = 0;
-    if (left) steerAnalog -= 1;
-    if (right) steerAnalog += 1;
-    if (steerAnalog === 0 && this.tiltEnabled) steerAnalog = this.tiltSteer;
+    let left = kbLeft;
+    let right = kbRight;
+
+    if (kbLeft || kbRight) {
+      steerAnalog = (kbRight ? 1 : 0) - (kbLeft ? 1 : 0);
+    } else if (this.steeringMode === 'tilt') {
+      steerAnalog = this.tilt.getSteeringInput();
+      left = steerAnalog < -0.15;
+      right = steerAnalog > 0.15;
+    } else if (this.steeringMode === 'joystick') {
+      steerAnalog = this.joystickSteer;
+      left = steerAnalog < -0.15;
+      right = steerAnalog > 0.15;
+    } else {
+      left = this.touch.left;
+      right = this.touch.right;
+      steerAnalog = (right ? 1 : 0) - (left ? 1 : 0);
+    }
+
     return {
       throttle,
       brake,
@@ -117,7 +159,19 @@ export class InputManager {
     };
   }
 
+  getSteeringMode(): SteeringMode {
+    return this.steeringMode;
+  }
+
+  getTiltSteeringValue(): number {
+    return this.tilt.getSteeringInput();
+  }
+
+  isTiltConnected(): boolean {
+    return this.tilt.isConnected();
+  }
+
   isTiltActive(): boolean {
-    return this.tiltEnabled && Math.abs(this.tiltSteer) > 0.05;
+    return this.steeringMode === 'tilt' && Math.abs(this.tilt.getSteeringInput()) > 0.05;
   }
 }

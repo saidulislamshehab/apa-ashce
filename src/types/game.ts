@@ -4,6 +4,10 @@ export type Difficulty = 'hard' | 'extreme' | 'nightmare';
 
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 
+export type SteeringMode = 'tilt' | 'touch' | 'joystick';
+
+export type TiltSensitivity = 'low' | 'medium' | 'high';
+
 export type GameMode = 'campaign' | 'endless' | 'daily';
 
 export type Screen =
@@ -266,6 +270,9 @@ export interface HudSnapshot {
   shortcutPrompt: boolean;
   fpsLowWarning: boolean;
   mobileTiltActive: boolean;
+  steeringMode: SteeringMode;
+  tiltSteerValue: number; // -1..1 live indicator
+  tiltConnected: boolean;
   distanceDrivenM: number;
 }
 
@@ -328,6 +335,8 @@ export interface SettingsState {
   voiceVolume: number; // 0..1
   muted: boolean;
   tiltSteering: boolean;
+  steeringMode: SteeringMode;
+  tiltSensitivity: TiltSensitivity;
   showFps: boolean;
 }
 

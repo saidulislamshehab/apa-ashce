@@ -83,6 +83,21 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
           {h.hitFlash > 0 ? (bn ? 'আঘাত!' : 'Target hit!') : alert}
         </div>
       )}
+      {h.steeringMode === 'tilt' && (
+        <div
+          className={'tilt-indicator' + (h.tiltConnected ? ' connected' : '')}
+          aria-label={bn ? 'টিল্ট স্টিয়ারিং নির্দেশক' : 'Tilt steering indicator'}
+        >
+          <span className="tilt-dot" />
+          <div className="tilt-track">
+            <i className="tilt-center" />
+            <b
+              className="tilt-needle"
+              style={{ left: `${50 + Math.max(-1, Math.min(1, h.tiltSteerValue)) * 44}%` }}
+            />
+          </div>
+        </div>
+      )}
       <div className="hud-bottom">
         <div className="condition">
           <div className="effects">

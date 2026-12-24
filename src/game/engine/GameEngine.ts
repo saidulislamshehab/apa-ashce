@@ -256,7 +256,8 @@ export class GameEngine {
     this.ghost.setPlayback(this.params.ghostPlayback);
     this.ghost.resetRecording();
 
-    this.input.setTiltEnabled(this.params.settings.tiltSteering);
+    this.input.setTiltSensitivity(this.params.settings.tiltSensitivity ?? 'medium');
+    this.input.setSteeringMode(this.params.settings.steeringMode ?? (this.params.settings.tiltSteering ? 'tilt' : 'touch'));
     this.input.attach(
       () => this.callbacks.onPauseToggle(),
       () => {
@@ -358,7 +359,12 @@ export class GameEngine {
     this.params.settings = settings;
     this.audio.updateSettings(settings);
     this.particles?.setEnabled(settings.effects);
-    this.input.setTiltEnabled(settings.tiltSteering);
+    this.input.setTiltSensitivity(settings.tiltSensitivity ?? 'medium');
+    this.input.setSteeringMode(settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch'));
+  }
+
+  calibrateTilt(): boolean {
+    return this.input.calibrateTilt();
   }
 
   setTouchInput(partial: {
@@ -368,6 +374,7 @@ export class GameEngine {
     right?: boolean;
     drift?: boolean;
     nitro?: boolean;
+    joystickSteer?: number;
   }): void {
     if (Object.values(partial).some(Boolean)) this.audio.unlock();
     this.input.setTouch(partial);
@@ -1002,6 +1009,9 @@ export class GameEngine {
       shortcutPrompt: this.shortcutActiveTimer > 0,
       fpsLowWarning: this.currentFps < 28,
       mobileTiltActive: this.input.isTiltActive(),
+      steeringMode: this.input.getSteeringMode(),
+      tiltSteerValue: this.input.getTiltSteeringValue(),
+      tiltConnected: this.input.isTiltConnected(),
       distanceDrivenM: Math.round(this.distanceDriven),
     });
   }

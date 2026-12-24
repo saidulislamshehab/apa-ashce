@@ -169,10 +169,14 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
         ) : (
           <>
             <HudOverlay onPause={() => setScreen('paused')} />
-            {touch && <MobileControls
-              onTouch={drive}
-              onHorn={() => engine.current?.triggerHorn()}
-            />}
+            {touch && (
+              <MobileControls
+                mode={settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch')}
+                onTouch={drive}
+                onHorn={() => engine.current?.triggerHorn()}
+                onCalibrate={() => engine.current?.calibrateTilt() ?? false}
+              />
+            )}
           </>
         ))}
     </div>

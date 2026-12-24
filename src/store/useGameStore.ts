@@ -101,6 +101,8 @@ const DEFAULT_SETTINGS: SettingsState = {
   voiceVolume: 0.85,
   muted: false,
   tiltSteering: false,
+  steeringMode: 'touch',
+  tiltSensitivity: 'medium',
   showFps: false,
 };
 
@@ -153,7 +155,16 @@ export const useGameStore = create<GameStoreState>()(
         }
       },
       setUsername: (name) => set({ username: name.slice(0, 20) }),
-      updateSettings: (partial) => set((s) => ({ settings: { ...s.settings, ...partial } })),
+      updateSettings: (partial) =>
+        set((s) => {
+          const next = { ...s.settings, ...partial };
+          if (partial.steeringMode !== undefined) {
+            next.tiltSteering = partial.steeringMode === 'tilt';
+          } else if (partial.tiltSteering !== undefined) {
+            next.steeringMode = partial.tiltSteering ? 'tilt' : 'touch';
+          }
+          return { settings: next };
+        }),
 
       startGame: (mode, missionId, difficulty, skipIntro = false) => {
         const state = get();

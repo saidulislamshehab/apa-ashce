@@ -615,3 +615,88 @@ section.target {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 }
+
+/* Gyroscope Tilt Steering Indicator & Virtual Joystick */
+.tilt-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--b) + env(safe-area-inset-bottom, 0px) + 6px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(7, 17, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+.tilt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.tilt-indicator.connected .tilt-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+.tilt-track {
+  position: relative;
+  width: clamp(92px, 24vw, 150px);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.tilt-center {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.55);
+}
+.tilt-needle {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #07111c;
+  transform: translate(-50%, -50%);
+  transition: left 0.05s linear;
+}
+.joystick-base {
+  position: relative;
+  width: calc(var(--size) * 1.9);
+  height: calc(var(--size) * 0.95);
+  border-radius: 999px;
+  background: rgba(4, 18, 29, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.joystick-knob {
+  width: calc(var(--size) * 0.72);
+  height: calc(var(--size) * 0.72);
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.calibrate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto !important;
+  min-width: calc(var(--size) * 1.65);
+  height: calc(var(--size) * 0.78) !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+}
