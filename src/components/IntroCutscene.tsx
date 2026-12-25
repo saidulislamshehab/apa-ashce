@@ -117,6 +117,18 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
         }}
       />
 
+      {/* Subtle Cinematic Vignette & Warm Atmospheric Framing */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 31,
+          background:
+            'radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(8, 6, 4, 0.42) 100%)',
+        }}
+      />
+
       {/* Binocular POV Overlay (Scene 03) */}
       {frame.binocularOpacity > 0.02 && (
         <div
@@ -222,14 +234,16 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
               display: 'inline-block',
               padding: '0.45rem 1.2rem',
               borderRadius: 3,
-              background: 'rgba(7, 16, 12, 0.72)',
-              border: '1px solid rgba(250, 204, 21, 0.45)',
-              color: '#fde047',
+              background: 'rgba(20, 16, 12, 0.56)',
+              WebkitBackdropFilter: 'blur(14px) saturate(140%)',
+              backdropFilter: 'blur(14px) saturate(140%)',
+              border: '1px solid rgba(255, 255, 255, 0.28)',
+              color: '#fde68a',
               fontFamily: 'var(--font-display)',
               fontSize: 'clamp(1.05rem, 3.2vw, 1.8rem)',
               fontWeight: 800,
               letterSpacing: '0.02em',
-              boxShadow: '0 12px 32px rgba(0,0,0,0.45)',
+              boxShadow: '0 8px 28px rgba(0,0,0,0.35)',
             }}
           >
             বাংলাদেশ সীমান্ত এলাকা — ডিসেম্বর

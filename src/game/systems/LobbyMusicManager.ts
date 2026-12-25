@@ -13,8 +13,31 @@ class LobbyMusicManager {
   private shouldPlay = false;
   private targetVolume = 0.16;
   private unlockBound = false;
+  private visibilityBound = false;
+
+  private bindVisibility(): void {
+    if (this.visibilityBound) return;
+    this.visibilityBound = true;
+    const onVisibility = () => {
+      if (!this.howl) return;
+      if (document.hidden) {
+        if (this.howl.playing()) {
+          this.howl.pause();
+        }
+      } else if (this.shouldPlay && this.targetVolume > 0.005 && !this.howl.playing()) {
+        this.howl.volume(0);
+        const id = this.howl.play();
+        this.howl.fade(0, this.targetVolume, 400, id);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', () => {
+      if (this.howl?.playing()) this.howl.pause();
+    });
+  }
 
   private ensureHowl(): Howl | null {
+    this.bindVisibility();
     if (this.howl) return this.howl;
     const entry = AUDIO_MANIFEST.music_lobby;
     if (!entry?.enabled) return null;
@@ -53,7 +76,7 @@ class LobbyMusicManager {
     const howl = this.ensureHowl();
     if (!howl) return;
 
-    if (!active || this.targetVolume <= 0.005) {
+    if (!active || this.targetVolume <= 0.005 || document.hidden) {
       if (howl.playing()) {
         const cur = howl.volume();
         howl.fade(cur, 0, 500);

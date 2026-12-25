@@ -12,10 +12,38 @@
   --green: #52e2ae;
   --red: #ff6960;
   --ice: #65dbff;
-  --muted: #b5c2ca;
-  --line: #ffffff25;
-  --surface: #142028;
-  --bg: #081118;
+  --muted: #cfcfcf;
+  --line: rgba(255, 255, 255, 0.22);
+  --surface: rgba(255, 255, 255, 0.08);
+  --bg: #0c0b0a;
+  --glass-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  --glass-bg-hover: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  --glass-gold-bg: linear-gradient(
+    180deg,
+    rgba(238, 184, 58, 0.72) 0%,
+    rgba(218, 160, 38, 0.56) 100%
+  );
+  --glass-gold-bg-hover: linear-gradient(
+    180deg,
+    rgba(245, 196, 78, 0.82) 0%,
+    rgba(228, 172, 48, 0.68) 100%
+  );
+  --glass-border: rgba(255, 255, 255, 0.24);
+  --glass-border-top: rgba(255, 255, 255, 0.42);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 6px 20px rgba(0, 0, 0, 0.22);
+  --glass-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 8px 24px rgba(0, 0, 0, 0.28);
   --font-display: 'Barlow Condensed', 'Hind Siliguri', Impact, sans-serif;
   --title: Anton, 'Hind Siliguri', Impact, sans-serif;
   --left: env(safe-area-inset-left, 0px);
@@ -49,6 +77,10 @@ html,
   -webkit-user-select: none;
   overflow: hidden;
   user-select: none;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2L22 12.5L13.5 14.5L10.5 23L3 2Z' fill='%2311100e' fill-opacity='0.88' stroke='%23ffffff' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M6.5 6.2L16.2 11.6L11.6 12.7L9.9 17.6L6.5 6.2Z' fill='%23ffc029'/%3E%3C/svg%3E")
+      3 2,
+    default;
 }
 .app-root {
   position: relative;
@@ -65,7 +97,7 @@ html,
   inset: 0;
 }
 .art {
-  background: #09151c url('/assets/backgrounds/dhaka.webp') 39% 48% / cover no-repeat;
+  background: #0c0b0a url('/assets/backgrounds/dhaka.webp') 39% 48% / cover no-repeat;
 }
 .scene canvas, .story canvas {
   width: 100%;
@@ -82,7 +114,10 @@ input {
 button,
 select,
 input:not([type='text']) {
-  cursor: pointer;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2L22 12.5L13.5 14.5L10.5 23L3 2Z' fill='%23ffc029' stroke='%2311100e' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='19' cy='19' r='4.5' fill='none' stroke='%23ffffff' stroke-width='1.6'/%3E%3Ccircle cx='19' cy='19' r='1.5' fill='%23ffc029'/%3E%3C/svg%3E")
+      3 2,
+    pointer;
   touch-action: manipulation;
 }
 button {
@@ -93,11 +128,14 @@ button {
   border: none;
   background: none;
   transition:
-    color 0.15s,
-    background-color 0.15s,
-    border-color 0.15s,
-    translate 0.15s,
-    scale 0.15s;
+    color 0.16s ease,
+    opacity 0.16s ease,
+    filter 0.16s ease,
+    background 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    translate 0.16s ease,
+    scale 0.12s ease;
 }
 button:active:not(:disabled) {
   scale: 0.97;
@@ -154,42 +192,59 @@ small {
 select,
 input[type='text'] {
   min-height: 44px;
-  border: 1px solid var(--line);
-  background-color: var(--surface);
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-border-top);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: var(--glass-shadow);
   padding: 8px 16px;
   border-radius: 4px;
 }
 .btn {
   font-size: 17px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 .btn.primary,
 .tabs button[aria-pressed='true'] {
-  background: var(--gold);
-  color: var(--bg);
-  border-color: transparent;
+  background: var(--glass-gold-bg);
+  color: #161106;
+  border-color: rgba(255, 232, 175, 0.45);
+  border-top-color: rgba(255, 245, 215, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 225, 0.5),
+    0 6px 20px rgba(0, 0, 0, 0.24);
+  text-shadow: none;
 }
 .btn:hover:enabled,
 select:hover {
-  background-color: #263844;
-  border-color: #ffffff69;
+  translate: 0 -1px;
+  background: var(--glass-bg-hover);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: var(--glass-shadow-hover);
 }
 .btn.primary:hover:enabled,
 .tabs button[aria-pressed='true']:hover {
-  background-color: #ffd463;
+  translate: 0 -1px;
+  background: var(--glass-gold-bg-hover);
+  border-color: rgba(255, 240, 196, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.68),
+    0 8px 24px rgba(0, 0, 0, 0.28);
 }
 .danger {
   color: var(--red);
 }
 .menu {
   --bar: clamp(74px, 10vh, 112px);
-  --hero: min(27vw, 43vh, 510px);
+  --hero: min(29vw, 44vh, 520px);
   display: flex;
   align-items: center;
   padding: calc(var(--top) + 7vh) calc(var(--edge) + var(--right)) calc(var(--bottom) + var(--bar))
     calc(var(--edge) + var(--left));
   background:
-    linear-gradient(90deg, #030c12a8 0%, #06101969 24%, transparent 49%),
-    linear-gradient(0deg, #040c13 0%, #040c135c 17%, transparent 32%, transparent 85%, #030b1361);
+    linear-gradient(90deg, rgba(10, 8, 6, 0.62) 0%, rgba(10, 8, 6, 0.32) 26%, transparent 52%),
+    linear-gradient(0deg, rgba(8, 7, 6, 0.72) 0%, rgba(8, 7, 6, 0.24) 17%, transparent 32%, transparent 85%, rgba(8, 7, 6, 0.32));
   animation: enter 0.32s ease-out;
 }
 .menu-top,
@@ -243,19 +298,28 @@ select:hover {
 }
 .tools button,
 .view-car {
-  background: #061017e6;
-  border: 1px solid #ffffff4a;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-border-top);
+  box-shadow: var(--glass-shadow);
   border-radius: 4px;
   min-width: 46px;
   min-height: 46px;
   font-size: 18px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+.tools button:hover,
+.view-car:hover {
+  translate: 0 -2px;
+  background: var(--glass-bg-hover);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: var(--glass-shadow-hover);
+  color: #fff;
 }
 .tools button:first-child {
   padding: 0 15px;
-}
-.menu button:hover {
-  color: var(--gold);
-  border-color: var(--gold);
 }
 .hero {
   width: var(--hero);
@@ -267,7 +331,7 @@ select:hover {
   letter-spacing: -0.018em;
   transform: skew(-10deg) rotate(-3deg);
   transform-origin: bottom left;
-  text-shadow: 0.034em 0.044em #030b10;
+  text-shadow: 0.034em 0.044em rgba(8, 7, 6, 0.92);
 }
 .hero h1 span {
   display: flex;
@@ -315,10 +379,16 @@ select:hover {
   margin-top: clamp(22px, 5.2vh, 70px);
 }
 .modes button {
+  position: relative;
+  overflow: hidden;
   text-transform: uppercase;
   height: clamp(45px, 6.6vh, 84px);
-  background: #0e1a24e8;
-  border: 1px solid #ffffff47;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-border-top);
+  box-shadow: var(--glass-shadow);
   justify-content: start;
   padding: 0 8%;
   font-size: clamp(18px, min(1.62vw, 2.75vh), 32px);
@@ -326,34 +396,75 @@ select:hover {
   gap: 1em;
   transform: skew(-8deg);
   border-radius: 3px;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    translate 0.2s,
+    scale 0.15s;
+}
+.modes button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    transparent 50%
+  );
+  pointer-events: none;
 }
 .modes button svg {
   color: var(--gold);
   transform: skew(8deg);
 }
+.modes button:hover {
+  translate: 6px 0;
+  background: var(--glass-bg-hover);
+  border-color: rgba(255, 255, 255, 0.48);
+  box-shadow: var(--glass-shadow-hover);
+  color: #fff;
+}
 .modes .play {
-  font-size: clamp(22px, min(2.18vw, 3.75vh), 42px);
-  background: var(--gold);
-  border-color: var(--gold);
+  font-size: clamp(20px, min(1.88vw, 3.2vh), 36px);
+  background: var(--glass-gold-bg);
+  border-color: rgba(255, 232, 175, 0.48);
+  border-top-color: rgba(255, 245, 215, 0.74);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 225, 0.52),
+    0 8px 24px rgba(0, 0, 0, 0.26);
   height: clamp(54px, 8.6vh, 108px);
-  color: #0c1216;
+  color: #161106;
   gap: 0.62em;
   letter-spacing: 0.03em;
+  text-shadow: none;
+}
+.modes .play::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    transparent 52%
+  );
 }
 .modes .play svg {
   color: inherit;
-  width: 1em;
+  width: 0.95em;
 }
 .play svg:last-child {
   margin-left: auto;
   stroke-width: 3;
 }
 .modes .play:hover {
-  background: #ffd05c;
-  color: #000;
-}
-.modes button:hover {
   translate: 6px 0;
+  background: var(--glass-gold-bg-hover);
+  border-color: rgba(255, 240, 196, 0.72);
+  color: #0f0b02;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.68),
+    0 10px 28px rgba(0, 0, 0, 0.3);
 }
 .menu-stats {
   position: absolute;
@@ -389,7 +500,7 @@ select:hover {
   left: calc(var(--left) + var(--edge) + 1vw);
   top: calc(var(--top) + 3.2vh);
   margin-left: max(228px, 20vw);
-  padding: 0 14px;
+  padding: 0 18px;
   letter-spacing: 0.04em;
 }
 .view-car span {
@@ -401,8 +512,15 @@ select:hover {
   inset: auto 0 0;
   min-height: calc(var(--bar) + var(--bottom));
   padding: 0 calc(var(--right) + var(--edge)) var(--bottom) calc(var(--left) + var(--edge));
-  background: #070f16df;
-  border-top: 1px solid var(--line);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(16, 14, 12, 0.28) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
   justify-content: space-between;
 }
 .menu footer button {
@@ -410,12 +528,18 @@ select:hover {
   letter-spacing: 0.055em;
   text-transform: uppercase;
   min-height: 48px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+.menu footer button:hover {
+  translate: 0 -2px;
+  color: #fff;
+  filter: brightness(1.18);
 }
 .menu footer button + button:before {
   content: '';
   height: 1.3em;
   width: 1px;
-  background: var(--line);
+  background: rgba(255, 255, 255, 0.2);
   margin: 0 1.25vw 0 1.95vw;
   transform: skew(-12deg);
 }
@@ -561,7 +685,7 @@ select:hover {
   .menu {
     --hero: min(67vw, 34vh);
     --bar: clamp(76px, 10vh, 105px);
-    background: linear-gradient(#030910ab, transparent 21%, transparent 39%, #060f17 65%);
+    background: linear-gradient(rgba(10, 8, 6, 0.58), transparent 21%, transparent 39%, rgba(10, 8, 6, 0.85) 65%);
     padding: 0;
     align-items: stretch;
   }
