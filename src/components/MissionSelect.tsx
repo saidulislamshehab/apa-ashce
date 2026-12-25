@@ -49,27 +49,21 @@ export function MissionSelect() {
       <div className="routes">
         {missions.map((m, i) => {
           const best = s.completedMissions[m.id];
-          const isUnlocked = true;
           return (
             <button
               className="route"
               key={m.id}
-              disabled={!isUnlocked}
               aria-pressed={current === m}
-              style={!isUnlocked ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
               ref={(el) => {
                 if (el && current === m && !el.parentElement?.scrollTop && i > 2)
                   el.scrollIntoView({ block: 'nearest' });
               }}
-              onClick={() => {
-                if (isUnlocked) s.setSelectedMission(m.id);
-              }}
+              onClick={() => s.setSelectedMission(m.id)}
             >
               <span
                 className="preview"
                 style={{
                   backgroundPosition: (i % 3) * 50 + '% ' + (Math.floor(i / 3) * 100) / 3 + '%',
-                  filter: !isUnlocked ? 'grayscale(0.85) brightness(0.65)' : undefined,
                 }}
               >
                 <b>{String(m.number).padStart(2, '0')}</b>

@@ -691,8 +691,8 @@ export const useGameStore = create<GameStoreState>()(
           completedMissions: {},
           unlockedVehicles: ['old_sedan'],
           unlockedAchievements: [],
-          nightmareUnlocked: false,
-          secretMissionUnlocked: false,
+          nightmareUnlocked: true,
+          secretMissionUnlocked: true,
           discoveredTeaStalls: 0,
           discoveredShortcuts: 0,
           endlessBestScore: 0,
@@ -712,6 +712,8 @@ export const useGameStore = create<GameStoreState>()(
         if (data?.unlockedAchievements?.includes('rickshaw_mode')) owned.add('rickshaw');
         const selected = data?.selectedVehicleId;
         return { ...current, ...data, unlockedVehicles: [...owned],
+          nightmareUnlocked: true,
+          secretMissionUnlocked: true,
           selectedVehicleId: selected && owned.has(selected) ? selected : 'old_sedan',
           settings: { ...DEFAULT_SETTINGS, ...data?.settings } };
       },
