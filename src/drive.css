@@ -268,10 +268,8 @@
   gap: 8px;
 }
 .hud .cam-btn {
-  gap: 5px;
-  padding: 0 10px;
-  font-size: 0.8em;
-  white-space: nowrap;
+  padding: 0;
+  min-width: 46px;
 }
 .hud .btn {
   pointer-events: auto;
@@ -358,7 +356,8 @@
   bottom: var(--b);
 }
 .notice {
-  top: calc(var(--t) + 4em);
+  top: auto;
+  bottom: calc(var(--b) + 0.4em);
   color: var(--gold);
 }
 @media (max-height: 500px) {
@@ -619,13 +618,68 @@
   gap: .28em .8em;
 }
 .viewport[data-touch] .target-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.target-label-mini {
+  display: none;
+}
+.target-meta {
+  margin-top: 4px;
+  font-size: 0.78em;
+  opacity: 0.9;
+  justify-content: space-between;
+}
+/* Minimal, uncluttered phone HUD */
+.viewport[data-touch] .mission-name,
+.viewport[data-touch] .score small,
+.viewport[data-touch] .target-label-full,
+.viewport[data-touch] .target-meta,
+.viewport[data-touch] .diff-tag,
+.viewport[data-touch] .boost-energy,
+.viewport[data-touch] .speed .nitro {
+  display: none;
+}
+.viewport[data-touch] .target-label-mini {
+  display: inline;
+  font-weight: 700;
+}
+.viewport[data-touch] .score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.65em;
+  padding: 0.32em 0.6em;
+}
+.viewport[data-touch] .score strong {
+  font-size: 1.25em;
+}
+.viewport[data-touch] .score > :last-child {
+  grid-column: auto;
+}
+.viewport[data-touch] section.target {
+  width: min(100%, 16.5em);
+  padding: 0.28em 0.55em;
+}
+.viewport[data-touch] .target .meter {
+  height: 5px;
+  margin-top: 3px;
+}
+.viewport[data-touch] .hud-bottom section {
+  padding: 0.28em 0.55em;
+}
+.viewport[data-touch] .hud-bottom .meter {
+  height: 5px;
+  margin-top: 3px;
+}
+.viewport[data-touch] .map {
+  width: 2.9em;
+  height: 3.3em;
+}
 .viewport[data-touch] .notice {
   position: static;
   transform: none;
   max-width: 100%;
   justify-self: center;
-  padding: 2px .65em;
-  font-size: 1em;
+  padding: 3px 0.75em;
+  font-size: 0.92em;
 }
 .viewport[data-touch] .drive-deck {
   grid-row: 3;
@@ -735,4 +789,78 @@
     gap: var(--gap);
   }
   .viewport[data-touch] .effects { margin: 0; }
+}
+
+
+/* Minimal Dynamic Floating Joystick + Single Circular Nitro Button */
+.mobile-controls-minimal {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+.floating-joy-zone {
+  position: fixed;
+  left: 0;
+  top: 22%;
+  width: 58%;
+  bottom: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+.floating-joy-base {
+  position: fixed;
+  width: 112px;
+  height: 112px;
+  margin-left: -56px;
+  margin-top: -56px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+.floating-joy-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 200, 56, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.minimal-nitro-btn {
+  position: fixed;
+  right: calc(var(--right) + clamp(18px, 4vw, 34px));
+  bottom: calc(var(--bottom) + clamp(96px, 16vh, 148px));
+  width: clamp(64px, 15vmin, 82px);
+  height: clamp(64px, 15vmin, 82px);
+  border-radius: 50%;
+  background: rgba(20, 18, 16, 0.48);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 2px solid rgba(255, 214, 102, 0.78);
+  color: #ffd866;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  pointer-events: auto;
+  touch-action: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  transition: scale 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.minimal-nitro-btn svg {
+  width: 46%;
+  height: 46%;
+  stroke-width: 2.2;
+}
+.minimal-nitro-btn.active,
+.minimal-nitro-btn:active {
+  scale: 1.1;
+  background: rgba(255, 198, 48, 0.42);
+  border-color: #ffffff;
+  color: #ffffff;
 }

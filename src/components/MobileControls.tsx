@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Compass, Flame, Volume2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Flame } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { SteeringMode } from '../types/game';
 
@@ -7,40 +7,46 @@ type Button = 'left' | 'right' | 'throttle' | 'brake' | 'drift' | 'nitro';
 interface Props {
   mode: SteeringMode;
   onTouch: (state: Partial<Record<Button, boolean>> & { joystickSteer?: number }) => void;
-  onHorn: () => void;
-  onCalibrate: () => boolean;
+  onHorn?: () => void;
+  onCalibrate?: () => boolean;
 }
 
-export function MobileControls({ mode, onTouch, onHorn, onCalibrate }: Props) {
-  const controls = useRef<HTMLDivElement>(null);
+const JOY_RADIUS = 48;
+
+export function MobileControls({ mode, onTouch, onCalibrate }: Props) {
   const held = useRef(new Map<number, Button>());
+  const nitroHeld = useRef<number | null>(null);
   const joyPointer = useRef<number | null>(null);
-  const joyBase = useRef<HTMLDivElement>(null);
-  const [joyX, setJoyX] = useState(0);
+  const [joyOrigin, setJoyOrigin] = useState<{ x: number; y: number } | null>(null);
+  const [joyOffset, setJoyOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [nitroActive, setNitroActive] = useState(false);
   const [calToast, setCalToast] = useState(false);
 
-  useEffect(() => {
-    const root = controls.current;
-    const reset = () => {
-      for (const key of held.current.values()) onTouch({ [key]: false });
-      held.current.clear();
-      joyPointer.current = null;
-      setJoyX(0);
-      onTouch({ joystickSteer: 0 });
-      root?.querySelectorAll('[data-held]').forEach((el) => el.removeAttribute('data-held'));
-    };
-    window.addEventListener('blur', reset);
-    window.addEventListener('pagehide', reset);
-    document.addEventListener('visibilitychange', reset);
-    return () => {
-      window.removeEventListener('blur', reset);
-      window.removeEventListener('pagehide', reset);
-      document.removeEventListener('visibilitychange', reset);
-      reset();
-    };
-  }, [onTouch, mode]);
+  const resetAll = () => {
+    for (const key of held.current.values()) onTouch({ [key]: false });
+    held.current.clear();
+    joyPointer.current = null;
+    nitroHeld.current = null;
+    setJoyOrigin(null);
+    setJoyOffset({ x: 0, y: 0 });
+    setNitroActive(false);
+    onTouch({ joystickSteer: 0, throttle: false, brake: false, left: false, right: false, nitro: false });
+  };
 
-  const release = (e: PointerEvent<HTMLButtonElement>) => {
+  useEffect(() => {
+    window.addEventListener('blur', resetAll);
+    window.addEventListener('pagehide', resetAll);
+    document.addEventListener('visibilitychange', resetAll);
+    return () => {
+      window.removeEventListener('blur', resetAll);
+      window.removeEventListener('pagehide', resetAll);
+      document.removeEventListener('visibilitychange', resetAll);
+      resetAll();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  const releaseBtn = (e: PointerEvent<HTMLButtonElement>) => {
     const key = held.current.get(e.pointerId);
     if (!key) return;
     held.current.delete(e.pointerId);
@@ -49,102 +55,147 @@ export function MobileControls({ mode, onTouch, onHorn, onCalibrate }: Props) {
     onTouch({ [key]: false });
   };
 
-  const bind = (key: Button) => ({
+  const bindBtn = (key: Button) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       if (e.button !== 0) return;
       e.preventDefault();
-      if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          return;
-        }
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        return;
       }
       held.current.set(e.pointerId, key);
       e.currentTarget.dataset.held = 'true';
       onTouch({ [key]: true });
     },
-    onPointerUp: release,
-    onPointerCancel: release,
-    onLostPointerCapture: release,
+    onPointerUp: releaseBtn,
+    onPointerCancel: releaseBtn,
+    onLostPointerCapture: releaseBtn,
   });
 
-  const updateJoystick = (clientX: number) => {
-    const rect = joyBase.current?.getBoundingClientRect();
-    if (!rect) return;
-    const center = rect.left + rect.width / 2;
-    const maxRadius = rect.width * 0.42;
-    const norm = Math.max(-1, Math.min(1, (clientX - center) / Math.max(1, maxRadius)));
-    setJoyX(norm);
-    onTouch({ joystickSteer: norm });
+  const applyJoy = (clientX: number, clientY: number, origin: { x: number; y: number }) => {
+    const rawX = clientX - origin.x;
+    const rawY = clientY - origin.y;
+    const dist = Math.hypot(rawX, rawY);
+    const clampedDist = Math.min(dist, JOY_RADIUS);
+    const angle = Math.atan2(rawY, rawX);
+    const x = dist > 0 ? Math.cos(angle) * clampedDist : 0;
+    const y = dist > 0 ? Math.sin(angle) * clampedDist : 0;
+    setJoyOffset({ x, y });
+
+    const normX = Math.max(-1, Math.min(1, x / JOY_RADIUS));
+    const normY = y / JOY_RADIUS; // negative = UP (gas), positive = DOWN (brake)
+    onTouch({
+      joystickSteer: normX,
+      throttle: normY < -0.18,
+      brake: normY > 0.22,
+    });
   };
 
-  const joyDown = (e: PointerEvent<HTMLDivElement>) => {
+  const onLeftDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || joyPointer.current !== null) return;
     e.preventDefault();
-    joyPointer.current = e.pointerId;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       return;
     }
-    updateJoystick(e.clientX);
+    joyPointer.current = e.pointerId;
+    const origin = { x: e.clientX, y: e.clientY };
+    setJoyOrigin(origin);
+    setJoyOffset({ x: 0, y: 0 });
+    onTouch({ joystickSteer: 0, throttle: true, brake: false });
   };
 
-  const joyMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (joyPointer.current !== e.pointerId) return;
-    updateJoystick(e.clientX);
+  const onLeftMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (joyPointer.current !== e.pointerId || !joyOrigin) return;
+    applyJoy(e.clientX, e.clientY, joyOrigin);
   };
 
-  const joyUp = (e: PointerEvent<HTMLDivElement>) => {
+  const onLeftUp = (e: PointerEvent<HTMLDivElement>) => {
     if (joyPointer.current !== e.pointerId) return;
     joyPointer.current = null;
-    setJoyX(0);
-    onTouch({ joystickSteer: 0 });
+    setJoyOrigin(null);
+    setJoyOffset({ x: 0, y: 0 });
+    onTouch({ joystickSteer: 0, throttle: false, brake: false });
+  };
+
+  const onNitroDown = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      return;
+    }
+    nitroHeld.current = e.pointerId;
+    setNitroActive(true);
+    onTouch({ nitro: true });
+  };
+
+  const onNitroUp = (e: PointerEvent<HTMLButtonElement>) => {
+    if (nitroHeld.current !== e.pointerId) return;
+    nitroHeld.current = null;
+    setNitroActive(false);
+    onTouch({ nitro: false });
   };
 
   const triggerCalibrate = () => {
-    onCalibrate();
+    onCalibrate?.();
     setCalToast(true);
-    window.setTimeout(() => setCalToast(false), 1600);
+    window.setTimeout(() => setCalToast(false), 1400);
   };
 
+  // Mode 1: Dynamic Floating Joystick (appears anywhere touched on left side)
+  if (mode === 'joystick') {
+    return (
+      <div className="mobile-controls-minimal" onContextMenu={(e) => e.preventDefault()}>
+        <div
+          className="floating-joy-zone"
+          onPointerDown={onLeftDown}
+          onPointerMove={onLeftMove}
+          onPointerUp={onLeftUp}
+          onPointerCancel={onLeftUp}
+          onLostPointerCapture={onLeftUp}
+          aria-label="ভার্চুয়াল জয়স্টিক"
+        />
+        {joyOrigin && (
+          <div className="floating-joy-base" style={{ left: joyOrigin.x, top: joyOrigin.y }}>
+            <div
+              className="floating-joy-knob"
+              style={{ transform: `translate(${joyOffset.x}px, ${joyOffset.y}px)` }}
+            />
+          </div>
+        )}
+        <button
+          type="button"
+          className={'minimal-nitro-btn' + (nitroActive ? ' active' : '')}
+          aria-label="নাইট্রো"
+          onPointerDown={onNitroDown}
+          onPointerUp={onNitroUp}
+          onPointerCancel={onNitroUp}
+          onLostPointerCapture={onNitroUp}
+        >
+          <Flame />
+        </button>
+      </div>
+    );
+  }
+
+  // Mode 2 & 3: Classic Minimal Touch Buttons or Gyroscope Tilt + Pedals
   return (
-    <div ref={controls} className="mobile-controls" onContextMenu={(e) => e.preventDefault()}>
-      {/* Bottom-left steering zone */}
+    <div className="mobile-controls" onContextMenu={(e) => e.preventDefault()}>
       <div className="steer-zone" data-mode={mode}>
         {mode === 'touch' && (
           <>
-            <button {...bind('left')} className="steer-btn" aria-label="বাঁয়ে">
+            <button {...bindBtn('left')} className="steer-btn" aria-label="বাঁয়ে">
               <ChevronLeft />
             </button>
-            <button {...bind('right')} className="steer-btn" aria-label="ডানে">
+            <button {...bindBtn('right')} className="steer-btn" aria-label="ডানে">
               <ChevronRight />
             </button>
           </>
         )}
-
-        {mode === 'joystick' && (
-          <div
-            ref={joyBase}
-            className="joystick-base"
-            role="slider"
-            aria-label="স্টিয়ারিং জয়স্টিক"
-            aria-valuemin={-1}
-            aria-valuemax={1}
-            aria-valuenow={Number(joyX.toFixed(2))}
-            onPointerDown={joyDown}
-            onPointerMove={joyMove}
-            onPointerUp={joyUp}
-            onPointerCancel={joyUp}
-            onLostPointerCapture={joyUp}
-          >
-            <div
-              className="joystick-knob"
-              style={{ transform: `translate(${joyX * 26}px, 0)` }}
-            />
-          </div>
-        )}
-
         {mode === 'tilt' && (
           <button
             type="button"
@@ -159,20 +210,14 @@ export function MobileControls({ mode, onTouch, onHorn, onCalibrate }: Props) {
             <span>{calToast ? 'ঠিক!' : 'ক্যালিব্রেট'}</span>
           </button>
         )}
-
-        <button className="horn-btn" onPointerDown={onHorn} aria-label="হর্ন">
-          <Volume2 />
-        </button>
-        <button {...bind('nitro')} className="nitro-btn" aria-label="নাইট্রো">
-          <Flame />
-        </button>
       </div>
 
-      {/* Bottom-right pedals zone */}
       <div className="pedal-zone">
-        <button {...bind('drift')}>ড্রিফট</button>
-        <button {...bind('brake')}>ব্রেক</button>
-        <button className="throttle-btn" {...bind('throttle')}>গ্যাস</button>
+        <button {...bindBtn('nitro')} className="nitro-btn" aria-label="নাইট্রো">
+          <Flame />
+        </button>
+        <button {...bindBtn('brake')}>ব্রেক</button>
+        <button className="throttle-btn" {...bindBtn('throttle')}>গ্যাস</button>
       </div>
     </div>
   );

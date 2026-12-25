@@ -137,7 +137,7 @@ export class InputManager {
       steerAnalog = this.tilt.getSteeringInput();
       left = steerAnalog < -0.15;
       right = steerAnalog > 0.15;
-    } else if (this.steeringMode === 'joystick') {
+    } else if (Math.abs(this.joystickSteer) > 0.02 || this.steeringMode === 'joystick') {
       steerAnalog = this.joystickSteer;
       left = steerAnalog < -0.15;
       right = steerAnalog > 0.15;

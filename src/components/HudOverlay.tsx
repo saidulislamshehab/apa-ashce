@@ -53,21 +53,24 @@ export function HudOverlay({ onPause, onCycleCamera, deckRef, children }: {
               </small>
             </div>
             <div className="coin-hud">
-              <span className="coin-icon" aria-hidden="true">৳</span>
+              <span className="coin-icon coin-static" aria-hidden="true">৳</span>
               <b>+{bn ? toBnDigits(h.pendingCoins) : h.pendingCoins}</b>
             </div>
           </section>
           <section className="target">
             <div>
               <Crosshair />
-              <span>
+              <span className="target-label-full">
                 {bn ? 'আপা টার্গেট' : 'APA TARGET'}: {bn ? `${toBnDigits(h.targetHp)} / ${toBnDigits(h.targetMaxHp)}` : `${h.targetHp} / ${h.targetMaxHp}`} HP
+              </span>
+              <span className="target-label-mini">
+                {bn ? `${toBnDigits(h.targetHp)}/${toBnDigits(h.targetMaxHp)}` : `${h.targetHp}/${h.targetMaxHp}`}
               </span>
               <small className="diff-tag">{t[h.difficulty]}</small>
               <b>{toBnDigits(h.targetDistanceM)} মি.</b>
             </div>
             <Meter value={h.targetMaxHp > 0 ? h.targetHp / h.targetMaxHp : 0} />
-            <div style={{ marginTop: 4, fontSize: '0.78em', opacity: 0.9, justifyContent: 'space-between' }}>
+            <div className="target-meta">
               <span>{bn ? `ডিকয়: ${toBnDigits(h.decoyCount)}` : `DECOYS: ${h.decoyCount}`}</span>
               <span>{bn ? `আঘাত: ${toBnDigits(h.targetHits)}` : `HITS: ${h.targetHits}`}</span>
             </div>
@@ -91,19 +94,6 @@ export function HudOverlay({ onPause, onCycleCamera, deckRef, children }: {
                   aria-label={bn ? 'ক্যামেরা ভিউ পরিবর্তন' : 'Switch camera view'}
                 >
                   <Video />
-                  <span>
-                    {h.cameraView === 'driver'
-                      ? bn
-                        ? 'ড্রাইভার'
-                        : 'POV'
-                      : h.cameraView === 'far'
-                        ? bn
-                          ? 'দূরের'
-                          : 'Far'
-                        : bn
-                          ? 'কাছের'
-                          : 'Close'}
-                  </span>
                 </button>
               )}
               <button className="btn" onClick={onPause} aria-label={bn ? t.pause : 'Pause'}>
@@ -112,11 +102,6 @@ export function HudOverlay({ onPause, onCycleCamera, deckRef, children }: {
             </div>
           </div>
         </div>
-        {(alert || h.hitFlash > 0) && (
-          <div className="notice" key={alert || 'hit'}>
-            {h.hitFlash > 0 ? (bn ? 'আঘাত!' : 'Target hit!') : alert}
-          </div>
-        )}
         {h.coinPickupFlash > 0 && (
           <div className="coin-float" style={{ opacity: h.coinPickupFlash }}>
             +{bn ? toBnDigits(5) : 5}
@@ -124,6 +109,11 @@ export function HudOverlay({ onPause, onCycleCamera, deckRef, children }: {
         )}
       </div>
       <div className="drive-deck" ref={deckRef}>
+        {(alert || h.hitFlash > 0) && (
+          <div className="notice" key={alert || 'hit'}>
+            {h.hitFlash > 0 ? (bn ? 'আঘাত!' : 'Target hit!') : alert}
+          </div>
+        )}
         {h.steeringMode === 'tilt' && (
           <div
             className={'tilt-indicator' + (h.tiltConnected ? ' connected' : '')}

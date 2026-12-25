@@ -25,6 +25,19 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<IntroCutsceneEngine | null>(null);
   const [frame, setFrame] = useState<CutsceneFrameState>(INITIAL_STATE);
+  const [isPortrait, setIsPortrait] = useState(
+    () => typeof window !== 'undefined' && window.innerHeight > window.innerWidth,
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsPortrait(window.innerHeight > window.innerWidth);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
 
   const settings = useGameStore((s) => s.settings);
   const selectedVehicleId = useGameStore((s) => s.selectedVehicleId);
@@ -134,117 +147,111 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
         }}
       />
 
-      {/* Realistic Binocular Optical POV Overlay (Scene 03) */}
-      {frame.binocularOpacity > 0.02 && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            opacity: frame.binocularOpacity,
-            pointerEvents: 'none',
-            zIndex: 32,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <svg
-            viewBox="0 0 1000 562"
-            preserveAspectRatio="xMidYMid slice"
-            style={{ width: '100%', height: '100%' }}
-          >
-            <defs>
-              {/* Softly feathered twin-barrel aperture */}
-              <filter id="bino-soft" x="-10%" y="-10%" width="120%" height="120%">
-                <feGaussianBlur stdDeviation="8" />
-              </filter>
-              <mask id="bino-mask">
-                <rect width="1000" height="562" fill="white" />
-                <g filter="url(#bino-soft)">
-                  <circle cx="378" cy="281" r="244" fill="black" />
-                  <circle cx="622" cy="281" r="244" fill="black" />
-                </g>
-              </mask>
-              {/* Inner lens chromatic falloff & rubber barrel depth */}
-              <radialGradient id="lens-vig-l" cx="50%" cy="50%" r="50%">
-                <stop offset="62%" stopColor="rgba(0,0,0,0)" />
-                <stop offset="84%" stopColor="rgba(0,0,0,0.28)" />
-                <stop offset="96%" stopColor="rgba(0,0,0,0.78)" />
-                <stop offset="100%" stopColor="rgba(0,0,0,0.96)" />
-              </radialGradient>
-              <radialGradient id="lens-vig-r" cx="50%" cy="50%" r="50%">
-                <stop offset="62%" stopColor="rgba(0,0,0,0)" />
-                <stop offset="84%" stopColor="rgba(0,0,0,0.28)" />
-                <stop offset="96%" stopColor="rgba(0,0,0,0.78)" />
-                <stop offset="100%" stopColor="rgba(0,0,0,0.96)" />
-              </radialGradient>
-              {/* Faint anti-reflective coating tint on outer rim */}
-              <radialGradient id="lens-glare-l" cx="30%" cy="22%" r="60%">
-                <stop offset="0%" stopColor="rgba(255,244,214,0.14)" />
-                <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
-                <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-              </radialGradient>
-              <radialGradient id="lens-glare-r" cx="72%" cy="22%" r="60%">
-                <stop offset="0%" stopColor="rgba(255,244,214,0.11)" />
-                <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
-                <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-              </radialGradient>
-              <clipPath id="bino-clip">
-                <circle cx="378" cy="281" r="244" />
-                <circle cx="622" cy="281" r="244" />
-              </clipPath>
-            </defs>
-
-            {/* Outer dark rubber housing (pure neutral black, zero navy blue) */}
-            <rect width="1000" height="562" fill="#040404" mask="url(#bino-mask)" />
-
-            {/* Lens vignette & subtle optical glass sheen inside apertures */}
-            <g clipPath="url(#bino-clip)">
-              <circle cx="378" cy="281" r="244" fill="url(#lens-vig-l)" />
-              <circle cx="622" cy="281" r="244" fill="url(#lens-vig-r)" />
-              <circle cx="378" cy="281" r="244" fill="url(#lens-glare-l)" />
-              <circle cx="622" cy="281" r="244" fill="url(#lens-glare-r)" />
-              {/* Subtle curved specular highlights */}
-              <path
-                d="M 218 165 A 208 208 0 0 1 345 78"
-                fill="none"
-                stroke="rgba(255,250,235,0.14)"
-                strokeWidth="5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 782 165 A 208 208 0 0 0 655 78"
-                fill="none"
-                stroke="rgba(255,250,235,0.12)"
-                strokeWidth="5"
-                strokeLinecap="round"
-              />
-            </g>
-
-            {/* Soft dark inner optical ring edge */}
-            <circle cx="378" cy="281" r="244" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
-            <circle cx="622" cy="281" r="244" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
-          </svg>
+      {/* Realistic Binocular Optical POV Overlay (Scene 03) — responsive for phones, tablets & desktop */}
+      {frame.binocularOpacity > 0.02 && (() => {
+        const vbW = isPortrait ? 562 : 1000;
+        const vbH = isPortrait ? 1000 : 562;
+        const cxL = isPortrait ? 202 : 378;
+        const cxR = isPortrait ? 360 : 622;
+        const cy = vbH / 2;
+        const r = isPortrait ? 158 : 244;
+        const blur = isPortrait ? 6 : 8;
+        return (
           <div
             style={{
               position: 'absolute',
-              bottom: '16%',
-              fontFamily: 'Space Grotesk, monospace',
-              fontSize: '0.78rem',
-              letterSpacing: '0.14em',
-              color: 'rgba(255, 244, 214, 0.9)',
-              background: 'rgba(10, 8, 6, 0.45)',
-              padding: '3px 10px',
-              borderRadius: 3,
-              border: '1px solid rgba(255, 255, 255, 0.16)',
-              textShadow: '0 1px 4px rgba(0,0,0,0.85)',
-              fontWeight: 700,
+              inset: 0,
+              opacity: frame.binocularOpacity,
+              pointerEvents: 'none',
+              zIndex: 32,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            {frame.binocularZoomText}
+            <svg
+              viewBox={`0 0 ${vbW} ${vbH}`}
+              preserveAspectRatio="xMidYMid slice"
+              style={{ width: '100%', height: '100%' }}
+            >
+              <defs>
+                {/* Softly feathered twin-barrel aperture */}
+                <filter id="bino-soft" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation={blur} />
+                </filter>
+                <mask id="bino-mask">
+                  <rect width={vbW} height={vbH} fill="white" />
+                  <g filter="url(#bino-soft)">
+                    <circle cx={cxL} cy={cy} r={r} fill="black" />
+                    <circle cx={cxR} cy={cy} r={r} fill="black" />
+                  </g>
+                </mask>
+                {/* Inner lens chromatic falloff & rubber barrel depth */}
+                <radialGradient id="lens-vig-l" cx="50%" cy="50%" r="50%">
+                  <stop offset="62%" stopColor="rgba(0,0,0,0)" />
+                  <stop offset="84%" stopColor="rgba(0,0,0,0.28)" />
+                  <stop offset="96%" stopColor="rgba(0,0,0,0.78)" />
+                  <stop offset="100%" stopColor="rgba(0,0,0,0.96)" />
+                </radialGradient>
+                <radialGradient id="lens-vig-r" cx="50%" cy="50%" r="50%">
+                  <stop offset="62%" stopColor="rgba(0,0,0,0)" />
+                  <stop offset="84%" stopColor="rgba(0,0,0,0.28)" />
+                  <stop offset="96%" stopColor="rgba(0,0,0,0.78)" />
+                  <stop offset="100%" stopColor="rgba(0,0,0,0.96)" />
+                </radialGradient>
+                {/* Faint anti-reflective coating tint on outer rim */}
+                <radialGradient id="lens-glare-l" cx="30%" cy="22%" r="60%">
+                  <stop offset="0%" stopColor="rgba(255,244,214,0.14)" />
+                  <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+                </radialGradient>
+                <radialGradient id="lens-glare-r" cx="72%" cy="22%" r="60%">
+                  <stop offset="0%" stopColor="rgba(255,244,214,0.11)" />
+                  <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+                </radialGradient>
+                <clipPath id="bino-clip">
+                  <circle cx={cxL} cy={cy} r={r} />
+                  <circle cx={cxR} cy={cy} r={r} />
+                </clipPath>
+              </defs>
+
+              {/* Outer dark rubber housing (pure neutral black, zero navy blue) */}
+              <rect width={vbW} height={vbH} fill="#040404" mask="url(#bino-mask)" />
+
+              {/* Lens vignette & subtle optical glass sheen inside apertures */}
+              <g clipPath="url(#bino-clip)">
+                <circle cx={cxL} cy={cy} r={r} fill="url(#lens-vig-l)" />
+                <circle cx={cxR} cy={cy} r={r} fill="url(#lens-vig-r)" />
+                <circle cx={cxL} cy={cy} r={r} fill="url(#lens-glare-l)" />
+                <circle cx={cxR} cy={cy} r={r} fill="url(#lens-glare-r)" />
+              </g>
+
+              {/* Soft dark inner optical ring edge */}
+              <circle cx={cxL} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
+              <circle cx={cxR} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
+            </svg>
+            <div
+              style={{
+                position: 'absolute',
+                bottom: isPortrait ? '22%' : '16%',
+                fontFamily: 'Space Grotesk, monospace',
+                fontSize: isPortrait ? '0.72rem' : '0.78rem',
+                letterSpacing: '0.12em',
+                color: 'rgba(255, 244, 214, 0.9)',
+                background: 'rgba(10, 8, 6, 0.45)',
+                padding: '3px 10px',
+                borderRadius: 3,
+                border: '1px solid rgba(255, 255, 255, 0.16)',
+                textShadow: '0 1px 4px rgba(0,0,0,0.85)',
+                fontWeight: 700,
+              }}
+            >
+              {frame.binocularZoomText}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Dramatic Shock Flash (Scene 04) */}
       {frame.shockFlash > 0.02 && (

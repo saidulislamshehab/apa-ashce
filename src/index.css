@@ -878,6 +878,12 @@ select:hover {
   animation: coinSpin 3.4s linear infinite;
   flex-shrink: 0;
 }
+.coin-icon.coin-static {
+  animation: none;
+  width: 15px;
+  height: 15px;
+  font-size: 10px;
+}
 .daily-dot {
   position: absolute;
   top: -3px;
@@ -954,4 +960,39 @@ select:hover {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
   pointer-events: none;
   animation: pop 0.25s ease-out;
+}
+
+
+/* Ensure zero accidental horizontal overflow on any viewport */
+html,
+body,
+#root,
+.app-root,
+.menu {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+@media (max-width: 430px) {
+  .menu-top {
+    gap: 6px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .modes button {
+    min-height: 48px;
+    padding: 0 18px;
+  }
+  .modes .play {
+    min-height: 54px;
+    font-size: clamp(19px, 5.2vw, 24px);
+  }
+  .menu footer nav {
+    gap: 2px;
+  }
+  .menu footer button {
+    padding: 0 4px;
+    min-width: 44px;
+  }
 }

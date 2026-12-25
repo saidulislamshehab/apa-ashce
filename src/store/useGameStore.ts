@@ -92,6 +92,8 @@ interface GameStoreState {
   cinematicCountdown: boolean;
   introReplayOnly: boolean;
   hasSeenIntro: boolean;
+  hasSeenHowToPlay: boolean;
+  markHowToPlaySeen: () => void;
 
   // Actions
   setScreen: (screen: Screen) => void;
@@ -202,6 +204,8 @@ export const useGameStore = create<GameStoreState>()(
       cinematicCountdown: false,
       introReplayOnly: false,
       hasSeenIntro: false,
+      hasSeenHowToPlay: false,
+      markHowToPlaySeen: () => set({ hasSeenHowToPlay: true }),
 
       setScreen: (screen) => set({ screen }),
       setSelectedMission: (id) => set({ selectedMissionId: id }),
@@ -743,6 +747,7 @@ export const useGameStore = create<GameStoreState>()(
         bestMissionTime: s.bestMissionTime,
         localLeaderboard: s.localLeaderboard,
         hasSeenIntro: s.hasSeenIntro,
+        hasSeenHowToPlay: s.hasSeenHowToPlay,
       }),
     },
   ),
