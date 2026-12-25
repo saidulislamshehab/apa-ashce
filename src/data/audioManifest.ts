@@ -14,6 +14,7 @@ export interface AudioClipEntry {
 
 export const AUDIO_MANIFEST: Record<string, AudioClipEntry> = {
   // Music & ambience
+  music_lobby: { url: '/audio/lobby_music.m4a', volume: 0.22, loop: true, enabled: true },
   music_chase: { url: '/audio/music_chase.mp3', volume: 0.35, loop: true, enabled: false },
   ambience_rain: { url: '/audio/ambience_rain.mp3', volume: 0.25, loop: true, enabled: false },
   // Vehicle SFX

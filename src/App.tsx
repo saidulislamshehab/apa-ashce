@@ -13,6 +13,7 @@ import { PauseModal } from './components/PauseModal';
 import { ResultModal } from './components/ResultModal';
 
 import { Recovery, RendererBoundary } from './components/Renderer';
+import { lobbyMusic } from './game/systems/LobbyMusicManager';
 
 const Intro = lazy(() => import('./components/IntroCutscene').then((m) => ({ default: m.IntroCutscene })));
 export default function App() {
@@ -32,6 +33,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = settings.language;
   }, [settings.language]);
+  useEffect(() => {
+    // Play dim lobby music across the intro and every menu/settings screen until active gameplay starts
+    lobbyMusic.sync(screen !== 'playing', settings);
+  }, [screen, settings]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === 'Escape' && !e.defaultPrevented && !inGame && screen !== 'intro' && !e.repeat) {
