@@ -34,26 +34,37 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
   const [stage, setStage] = useState(0);
   const [count, setCount] = useState(4);
   const touch = touchDevice;
+  const [isPortrait, setIsPortrait] = useState(() => innerHeight > innerWidth);
   const mission = getMissionById(selectedMissionId);
   const drive = useCallback((input: Parameters<GameEngine['setTouchInput']>[0]) => {
     engine.current?.setTouchInput(input);
   }, []);
 
   useEffect(() => {
+    const updateOrientation = () => setIsPortrait(innerHeight > innerWidth);
+    const resize = new ResizeObserver(updateOrientation);
+    if (container.current) resize.observe(container.current);
     const hide = (event: Event) => {
       if ((document.hidden || event.type === 'pagehide') && useGameStore.getState().screen === 'playing') setScreen('paused');
     };
+    window.addEventListener('resize', updateOrientation);
+    window.addEventListener('orientationchange', updateOrientation);
     const gestures = (event: Event) => {
       if (event.cancelable && useGameStore.getState().screen === 'playing') event.preventDefault();
     };
     document.addEventListener('gesturestart', gestures, {passive: false});
     document.addEventListener('gesturechange', gestures, {passive: false});
     window.addEventListener('pagehide', hide);
+    window.visualViewport?.addEventListener('resize', updateOrientation);
     document.addEventListener('visibilitychange', hide);
     return () => {
+      resize.disconnect();
+      window.removeEventListener('resize', updateOrientation);
+      window.removeEventListener('orientationchange', updateOrientation);
       document.removeEventListener('gesturestart', gestures);
       document.removeEventListener('gesturechange', gestures);
       window.removeEventListener('pagehide', hide);
+      window.visualViewport?.removeEventListener('resize', updateOrientation);
       document.removeEventListener('visibilitychange', hide);
     };
   }, [setScreen]);
@@ -122,7 +133,11 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
   }, [screen, stage]);
   useEffect(() => engine.current?.updateSettings(settings), [settings]);
   return (
-    <div className="viewport" data-touch={touch || undefined}>
+    <div
+      className="viewport"
+      data-touch={touch || undefined}
+      data-orientation={isPortrait ? 'portrait' : 'landscape'}
+    >
       <div className="scene" ref={container} />
       {screen === 'playing' &&
         (stage < 6 ? (
@@ -154,10 +169,14 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
         ) : (
           <>
             <HudOverlay onPause={() => setScreen('paused')} />
-            {touch && <MobileControls
-              onTouch={drive}
-              onHorn={() => engine.current?.triggerHorn()}
-            />}
+            {touch && (
+              <MobileControls
+                mode={settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch')}
+                onTouch={drive}
+                onHorn={() => engine.current?.triggerHorn()}
+                onCalibrate={() => engine.current?.calibrateTilt() ?? false}
+              />
+            )}
           </>
         ))}
     </div>

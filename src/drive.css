@@ -199,6 +199,41 @@ section.target {
 .target .meter {
   color: var(--red);
 }
+.diff-tag {
+  font-size: 0.72em;
+  color: var(--gold);
+  border: 1px solid rgba(255, 192, 41, 0.4);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.target-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 5px;
+}
+.target-row {
+  display: grid;
+  grid-template-columns: 3.6em 1fr 2.2em;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74em;
+}
+.target-row.disabled {
+  opacity: 0.42;
+  text-decoration: line-through;
+}
+.target-row.disabled .meter {
+  color: var(--green);
+}
+.target-row .meter {
+  margin-top: 0 !important;
+  height: 6px;
+}
+.target-row em {
+  text-align: right;
+  font-style: normal;
+  font-weight: 700;
+}
 .meter {
   display: block;
   width: 100%;
@@ -504,3 +539,189 @@ section.target {
   }
 }
 .story .skip {min-height: 40px}
+
+/* Full portrait-mode gameplay layout for Android phones, iPhones, Android tablets & iPads */
+.viewport {
+  height: 100dvh;
+  width: 100%;
+}
+.viewport[data-orientation='portrait'] .hud,
+.viewport[data-orientation='portrait'] .mobile-controls {
+  --space: clamp(8px, 2.2vw, 18px);
+  --size: clamp(50px, 14vw, 68px);
+  font-size: clamp(12px, 3vw, 16px);
+}
+.viewport[data-orientation='portrait'] .hud-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'score right'
+    'target target';
+  gap: 6px 8px;
+  align-items: start;
+}
+.viewport[data-orientation='portrait'] .hud .score {
+  grid-area: score;
+  min-width: 0;
+}
+.viewport[data-orientation='portrait'] .hud .right-top {
+  grid-area: right;
+}
+.viewport[data-orientation='portrait'] .hud section.target {
+  grid-area: target;
+  position: static;
+  transform: none;
+  width: 100%;
+  min-width: 0;
+  padding: 0.38em 0.65em;
+}
+.viewport[data-orientation='portrait'] .hud .target-list {
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 4px 10px;
+}
+.viewport[data-orientation='portrait'] .hud .map {
+  width: 3.4em;
+  height: 4.1em;
+}
+.viewport[data-orientation='portrait'] .hud .notice,
+.viewport[data-orientation='portrait'] .hud .radio {
+  top: calc(var(--t) + 9.2em);
+  bottom: auto;
+  max-width: 82%;
+  font-size: 13px;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls {
+  align-items: flex-end;
+  padding: 0 var(--r) calc(var(--b) + env(safe-area-inset-bottom, 0px)) var(--l);
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:first-child {
+  display: grid;
+  grid-template-columns: repeat(2, var(--size));
+  gap: 8px;
+  align-items: end;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:first-child button:last-child {
+  grid-column: 1 / span 2;
+  width: calc(var(--size) * 1.1);
+  height: clamp(36px, 9vw, 44px);
+  font-size: 13px;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(2, var(--size));
+  gap: 8px;
+  align-items: end;
+}
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child button:nth-child(1),
+.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child button:nth-child(2) {
+  height: clamp(40px, 10.5vw, 50px);
+  font-size: 13px;
+}
+.viewport[data-orientation='portrait'][data-touch] .hud-bottom {
+  bottom: calc(var(--b) + env(safe-area-inset-bottom, 0px) + var(--size) * 1.9 + 14px);
+  gap: 8px;
+}
+.viewport[data-orientation='portrait'] .hud section {
+  min-width: 0;
+  padding: 0.38em 0.55em;
+}
+.viewport[data-orientation='portrait'] .hud .speed b {
+  font-size: 1.55em;
+}
+.viewport[data-orientation='portrait'] .hud .score strong {
+  font-size: 1.35em;
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  /* Tablets / iPads in portrait get slightly larger comfortable controls */
+  .viewport[data-orientation='portrait'] .mobile-controls {
+    --size: clamp(64px, 10vw, 84px);
+  }
+  .viewport[data-orientation='portrait'] .hud .target-list {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+/* Gyroscope Tilt Steering Indicator & Virtual Joystick */
+.tilt-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--b) + env(safe-area-inset-bottom, 0px) + 6px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(7, 17, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+.tilt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.tilt-indicator.connected .tilt-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+.tilt-track {
+  position: relative;
+  width: clamp(92px, 24vw, 150px);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.tilt-center {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.55);
+}
+.tilt-needle {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #07111c;
+  transform: translate(-50%, -50%);
+  transition: left 0.05s linear;
+}
+.joystick-base {
+  position: relative;
+  width: calc(var(--size) * 1.9);
+  height: calc(var(--size) * 0.95);
+  border-radius: 999px;
+  background: rgba(4, 18, 29, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.joystick-knob {
+  width: calc(var(--size) * 0.72);
+  height: calc(var(--size) * 0.72);
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.calibrate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto !important;
+  min-width: calc(var(--size) * 1.65);
+  height: calc(var(--size) * 0.78) !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+}

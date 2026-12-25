@@ -47,10 +47,21 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
         <section className="target">
           <div>
             <Crosshair />
-            {t.target}
+            <span>
+              {t.target} ({bn ? `${toBnDigits(h.targetsRemaining)}/${toBnDigits(h.targetsTotal)}` : `${h.targetsRemaining}/${h.targetsTotal}`})
+            </span>
+            <small className="diff-tag">{t[h.difficulty]}</small>
             <b>{toBnDigits(h.targetDistanceM)} মি.</b>
           </div>
-          <Meter value={h.targetHp / h.targetMaxHp} />
+          <div className="target-list">
+            {h.targets.map((tgt, idx) => (
+              <div key={tgt.id} className={'target-row' + (tgt.disabled ? ' disabled' : '')}>
+                <span>{bn ? `আপা-${toBnDigits(idx + 1)}` : tgt.label}</span>
+                <Meter value={tgt.maxHp > 0 ? tgt.hp / tgt.maxHp : 0} />
+                <em>{tgt.disabled ? '✓' : `${Math.round(tgt.hp)}`}</em>
+              </div>
+            ))}
+          </div>
         </section>
         <div className="right-top">
           <div className="map">
@@ -70,6 +81,21 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
       {(alert || h.hitFlash > 0) && (
         <div className="notice" key={alert || 'hit'}>
           {h.hitFlash > 0 ? (bn ? 'আঘাত!' : 'Target hit!') : alert}
+        </div>
+      )}
+      {h.steeringMode === 'tilt' && (
+        <div
+          className={'tilt-indicator' + (h.tiltConnected ? ' connected' : '')}
+          aria-label={bn ? 'টিল্ট স্টিয়ারিং নির্দেশক' : 'Tilt steering indicator'}
+        >
+          <span className="tilt-dot" />
+          <div className="tilt-track">
+            <i className="tilt-center" />
+            <b
+              className="tilt-needle"
+              style={{ left: `${50 + Math.max(-1, Math.min(1, h.tiltSteerValue)) * 44}%` }}
+            />
+          </div>
         </div>
       )}
       <div className="hud-bottom">

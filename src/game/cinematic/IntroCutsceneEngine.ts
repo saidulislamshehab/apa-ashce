@@ -157,6 +157,7 @@ export class IntroCutsceneEngine {
     this.particles = new ParticleSystem(this.scene, Math.min(180, preset.maxParticles), 0);
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
     window.visualViewport?.addEventListener('resize', this.handleResize);
     this.audio.unlock();
     window.addEventListener('touchend', this.unlockAudio);
@@ -809,6 +810,9 @@ export class IntroCutsceneEngine {
       this.camera.fov = THREE.MathUtils.lerp(44, 62, k);
     }
 
+    // Widen vertical FOV slightly in portrait so subjects stay cleanly framed
+    const portraitBoost = THREE.MathUtils.clamp((1.05 - (this.camera.aspect || 1)) / 0.55, 0, 1) * 14;
+    this.camera.fov = Math.min(82, this.camera.fov + portraitBoost);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
     this.camera.updateProjectionMatrix();
@@ -867,6 +871,7 @@ export class IntroCutsceneEngine {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
     window.visualViewport?.removeEventListener('resize', this.handleResize);
     window.removeEventListener('touchend', this.unlockAudio);
     window.removeEventListener('keydown', this.unlockAudio);

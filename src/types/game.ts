@@ -4,6 +4,10 @@ export type Difficulty = 'hard' | 'extreme' | 'nightmare';
 
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 
+export type SteeringMode = 'tilt' | 'touch' | 'joystick';
+
+export type TiltSensitivity = 'low' | 'medium' | 'high';
+
 export type GameMode = 'campaign' | 'endless' | 'daily';
 
 export type Screen =
@@ -206,6 +210,16 @@ export interface MinimapBlip {
   kind: 'player' | 'target' | 'decoy' | 'traffic' | 'checkpoint' | 'shortcut' | 'powerup';
 }
 
+export interface TargetHudStatus {
+  id: string;
+  label: string;
+  hp: number;
+  maxHp: number;
+  disabled: boolean;
+  distanceM: number;
+  personality: 'evasive' | 'lane_changer' | 'erratic';
+}
+
 export interface HudSnapshot {
   speedKmh: number;
   gear: number;
@@ -214,6 +228,9 @@ export interface HudSnapshot {
   targetHp: number;
   targetMaxHp: number;
   targetDistanceM: number;
+  targets: TargetHudStatus[];
+  targetsRemaining: number;
+  targetsTotal: number;
   nitro: number;
   nitroMax: number;
   fuel: number;
@@ -253,6 +270,9 @@ export interface HudSnapshot {
   shortcutPrompt: boolean;
   fpsLowWarning: boolean;
   mobileTiltActive: boolean;
+  steeringMode: SteeringMode;
+  tiltSteerValue: number; // -1..1 live indicator
+  tiltConnected: boolean;
   distanceDrivenM: number;
 }
 
@@ -291,6 +311,8 @@ export interface MissionResult {
   civilianHits: number;
   distanceM: number;
   endlessWave: number;
+  targetsDisabled?: number;
+  targetsTotal?: number;
   newlyUnlockedAchievements: string[];
   newlyUnlockedVehicles: VehicleId[];
   isPersonalBest: boolean;
@@ -313,6 +335,8 @@ export interface SettingsState {
   voiceVolume: number; // 0..1
   muted: boolean;
   tiltSteering: boolean;
+  steeringMode: SteeringMode;
+  tiltSensitivity: TiltSensitivity;
   showFps: boolean;
 }
 

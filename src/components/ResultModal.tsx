@@ -81,6 +81,8 @@ export function ResultModal() {
             </strong>
             <p>
               {r.timeSec.toFixed(2)}s · {r.distanceM.toLocaleString()} m
+              {r.targetsTotal !== undefined &&
+                ` · ${bn ? 'থামানো গাড়ি' : 'Disabled'}: ${r.targetsDisabled ?? 0}/${r.targetsTotal}`}
             </p>
             {r.isPersonalBest && <b>{bn ? 'নতুন রেকর্ড' : 'New personal best'}</b>}
             <small>
