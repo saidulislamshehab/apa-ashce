@@ -90,8 +90,23 @@ export class AudioManager {
       this.pausedClips = Array.from(this.howls.values()).filter((h) => h.playing());
       this.pausedClips.forEach((h) => h.pause());
     } else {
-      this.ctx?.resume().catch(() => {});
-      if (!this.settings.muted) this.pausedClips.forEach((h) => h.play());
+      if (this.ctx && this.ctx.state !== 'running') {
+        this.ctx.resume().catch(() => {});
+        const retryResume = () => {
+          if (!this.paused && this.ctx && this.ctx.state !== 'running') {
+            this.ctx.resume().catch(() => {});
+          }
+          window.removeEventListener('pointerdown', retryResume);
+          window.removeEventListener('keydown', retryResume);
+        };
+        window.addEventListener('pointerdown', retryResume, { once: true });
+        window.addEventListener('keydown', retryResume, { once: true });
+      }
+      if (!this.settings.muted) {
+        this.pausedClips.forEach((h) => {
+          if (!h.playing()) h.play();
+        });
+      }
       this.pausedClips = [];
     }
   }

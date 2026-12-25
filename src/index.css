@@ -571,9 +571,10 @@ select:hover {
   letter-spacing: 0.06em;
   font-size: calc(var(--hero) * 0.082);
 }
-:lang(bn) :is(button, h2, h3, .menu-stats) {
+:lang(bn) :is(button, h2, h3, small, p, span, em, b, div, strong, .menu-stats, .btn, .hud) {
+  font-family: 'Nirmala UI', 'Noto Sans Bengali', 'Bangla Sangam MN', 'Segoe UI', Arial, sans-serif;
   letter-spacing: 0;
-  line-height: 1.28;
+  line-height: 1.38;
 }
 @keyframes enter {
   from {

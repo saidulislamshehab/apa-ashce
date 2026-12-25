@@ -14,26 +14,39 @@ class LobbyMusicManager {
   private targetVolume = 0.16;
   private unlockBound = false;
   private visibilityBound = false;
+  private pauseTimer: number | null = null;
+
+  private clearPauseTimer(): void {
+    if (this.pauseTimer !== null) {
+      clearTimeout(this.pauseTimer);
+      this.pauseTimer = null;
+    }
+  }
 
   private bindVisibility(): void {
     if (this.visibilityBound) return;
     this.visibilityBound = true;
-    const onVisibility = () => {
-      if (!this.howl) return;
-      if (document.hidden) {
-        if (this.howl.playing()) {
-          this.howl.pause();
-        }
-      } else if (this.shouldPlay && this.targetVolume > 0.005 && !this.howl.playing()) {
-        this.howl.volume(0);
-        const id = this.howl.play();
-        this.howl.fade(0, this.targetVolume, 400, id);
+    const pauseMusic = () => {
+      if (this.howl?.playing()) {
+        this.howl.pause();
       }
     };
+    const resumeMusic = () => {
+      if (!this.howl || document.hidden) return;
+      if (this.shouldPlay && this.targetVolume > 0.005 && !this.howl.playing()) {
+        this.howl.volume(this.targetVolume);
+        this.howl.play();
+        this.bindUnlock();
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) pauseMusic();
+      else resumeMusic();
+    };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', () => {
-      if (this.howl?.playing()) this.howl.pause();
-    });
+    window.addEventListener('blur', pauseMusic);
+    window.addEventListener('focus', resumeMusic);
+    window.addEventListener('pagehide', pauseMusic);
   }
 
   private ensureHowl(): Howl | null {
@@ -77,22 +90,32 @@ class LobbyMusicManager {
     if (!howl) return;
 
     if (!active || this.targetVolume <= 0.005 || document.hidden) {
+      this.clearPauseTimer();
       if (howl.playing()) {
-        const cur = howl.volume();
-        howl.fade(cur, 0, 500);
-        window.setTimeout(() => {
-          if (!this.shouldPlay || this.targetVolume <= 0.005) {
-            howl.pause();
-          }
-        }, 520);
+        if (settings.muted) {
+          howl.volume(0);
+          howl.pause();
+        } else {
+          const cur = howl.volume();
+          howl.fade(cur, 0, 400);
+          this.pauseTimer = window.setTimeout(() => {
+            this.pauseTimer = null;
+            if (!this.shouldPlay || this.targetVolume <= 0.005 || document.hidden) {
+              howl.pause();
+            }
+          }, 420);
+        }
       }
       return;
     }
 
+    // Cancel any pending fade-out pause timer immediately on unmute/resume
+    this.clearPauseTimer();
+    howl.off('fade');
+
     if (!howl.playing()) {
-      howl.volume(0);
-      const id = howl.play();
-      howl.fade(0, this.targetVolume, 700, id);
+      howl.volume(this.targetVolume);
+      howl.play();
       this.bindUnlock();
     } else {
       howl.volume(this.targetVolume);

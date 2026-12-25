@@ -142,6 +142,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   steeringMode: 'touch',
   tiltSensitivity: 'medium',
   showFps: false,
+  cameraView: 'close',
 };
 
 const missionVehicles: ReadonlyArray<readonly [string, VehicleId]> = [
@@ -233,6 +234,14 @@ export const useGameStore = create<GameStoreState>()(
           seed = getDailySeed();
         } else if (mode === 'endless') {
           chosenMission = 'endless';
+        } else if (mode === 'campaign') {
+          const idx = CAMPAIGN_MISSIONS.findIndex((m) => m.id === chosenMission);
+          if (idx > 0) {
+            const prevId = CAMPAIGN_MISSIONS[idx - 1].id;
+            if ((state.completedMissions[prevId]?.stars ?? 0) < 1) {
+              return; // Require at least 1 star on the previous mission first
+            }
+          }
         }
         const shouldShowIntro = !skipIntro;
         set({

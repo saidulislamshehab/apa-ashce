@@ -50,22 +50,40 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
     };
     syncHeight();
     visualViewport?.addEventListener('resize', syncHeight);
-    const hide = (event: Event) => {
-      if ((document.hidden || event.type === 'pagehide') && useGameStore.getState().screen === 'playing') setScreen('paused');
+    let autoPausedByTab = false;
+    const pauseForAway = () => {
+      if (useGameStore.getState().screen === 'playing' && !autoPausedByTab) {
+        autoPausedByTab = true;
+        engine.current?.setPaused(true);
+      }
+    };
+    const resumeFromAway = () => {
+      if (autoPausedByTab && !document.hidden && useGameStore.getState().screen === 'playing') {
+        autoPausedByTab = false;
+        engine.current?.setPaused(false);
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) pauseForAway();
+      else resumeFromAway();
     };
     const gestures = (event: Event) => {
       if (event.cancelable && useGameStore.getState().screen === 'playing') event.preventDefault();
     };
     document.addEventListener('gesturestart', gestures, {passive: false});
     document.addEventListener('gesturechange', gestures, {passive: false});
-    window.addEventListener('pagehide', hide);
-    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', pauseForAway);
+    window.addEventListener('blur', pauseForAway);
+    window.addEventListener('focus', resumeFromAway);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       visualViewport?.removeEventListener('resize', syncHeight);
       document.removeEventListener('gesturestart', gestures);
       document.removeEventListener('gesturechange', gestures);
-      window.removeEventListener('pagehide', hide);
-      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', pauseForAway);
+      window.removeEventListener('blur', pauseForAway);
+      window.removeEventListener('focus', resumeFromAway);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [setScreen, touch]);
   useEffect(() => {
@@ -167,7 +185,14 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
             )}
           </div>
         ) : (
-          <HudOverlay onPause={() => setScreen('paused')} deckRef={touch ? bindControlDeck : undefined}>
+          <HudOverlay
+            onPause={() => setScreen('paused')}
+            onCycleCamera={() => {
+              const next = engine.current?.cycleCameraView();
+              if (next) useGameStore.getState().updateSettings({ cameraView: next });
+            }}
+            deckRef={touch ? bindControlDeck : undefined}
+          >
             {touch && (
               <MobileControls
                 mode={settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch')}

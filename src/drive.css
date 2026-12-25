@@ -262,6 +262,17 @@
 .right-top {
   align-items: start;
 }
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hud .cam-btn {
+  gap: 5px;
+  padding: 0 10px;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
 .hud .btn {
   pointer-events: auto;
   min-width: 46px;
@@ -577,7 +588,13 @@
 .viewport[data-touch] .mission-name { max-width: none; }
 .viewport[data-touch] .score strong { font-size: 1.4em; }
 .viewport[data-touch] section.target { grid-area: target; width: min(100%, 21em); }
-.viewport[data-touch] .right-top { grid-area: map; gap: var(--gap); }
+.viewport[data-touch] .right-top { grid-area: map; gap: var(--gap); align-items: start; }
+.viewport[data-touch] .top-actions { flex-direction: column; gap: var(--gap); }
+.viewport[data-touch] .hud .cam-btn { padding: 0 8px; font-size: 0.72em; min-height: 44px; min-width: 44px; }
+@media (max-width: 480px) {
+  .viewport[data-touch] .hud .cam-btn span { display: none; }
+  .viewport[data-touch] .hud .cam-btn { padding: 0; }
+}
 .viewport[data-touch] .map { width: 3.2em; height: 3.7em; }
 .viewport[data-touch] .hud .btn { min-width: 44px; min-height: 44px; touch-action: none; }
 .viewport[data-touch] .hud .btn svg { width: 21px; height: 21px; }

@@ -6,6 +6,8 @@ export type GraphicsQuality = 'low' | 'medium' | 'high';
 
 export type SteeringMode = 'tilt' | 'touch' | 'joystick';
 
+export type CameraView = 'close' | 'far' | 'driver';
+
 export type TiltSensitivity = 'low' | 'medium' | 'high';
 
 export type GameMode = 'campaign' | 'endless' | 'daily';
@@ -279,6 +281,7 @@ export interface HudSnapshot {
   pendingCoins: number;
   roadCoinsCollected: number;
   coinPickupFlash: number;
+  cameraView: CameraView;
 }
 
 export interface ScoreBreakdown {
@@ -355,6 +358,7 @@ export interface SettingsState {
   steeringMode: SteeringMode;
   tiltSensitivity: TiltSensitivity;
   showFps: boolean;
+  cameraView?: CameraView;
 }
 
 export interface LeaderboardEntry {

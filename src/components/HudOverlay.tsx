@@ -1,13 +1,14 @@
 import type { ReactNode, Ref } from 'react';
-import { Pause, Shield, Zap, Compass, Radar, Fuel, Timer, Crosshair, ChevronsUp } from 'lucide-react';
+import { Pause, Shield, Zap, Compass, Radar, Fuel, Timer, Crosshair, ChevronsUp, Video } from 'lucide-react';
 import { useGameStore, useHud } from '../store/useGameStore';
 import { getMissionById } from '../data/missions';
 import { toBnDigits } from '../data/locales';
 import { Meter, useLanguage } from './UI';
 import { touchDevice } from '../game/engine/GraphicsConfig';
 
-export function HudOverlay({ onPause, deckRef, children }: {
+export function HudOverlay({ onPause, onCycleCamera, deckRef, children }: {
   onPause: () => void;
+  onCycleCamera?: () => void;
   deckRef?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }) {
@@ -81,9 +82,34 @@ export function HudOverlay({ onPause, deckRef, children }: {
                 />
               ))}
             </div>
-            <button className="btn" onClick={onPause} aria-label={bn ? t.pause : 'Pause'}>
-              <Pause fill="currentColor" />
-            </button>
+            <div className="top-actions">
+              {onCycleCamera && (
+                <button
+                  className="btn cam-btn"
+                  onClick={onCycleCamera}
+                  title={bn ? 'ক্যামেরা ভিউ পরিবর্তন (C)' : 'Switch camera view (C)'}
+                  aria-label={bn ? 'ক্যামেরা ভিউ পরিবর্তন' : 'Switch camera view'}
+                >
+                  <Video />
+                  <span>
+                    {h.cameraView === 'driver'
+                      ? bn
+                        ? 'ড্রাইভার'
+                        : 'POV'
+                      : h.cameraView === 'far'
+                        ? bn
+                          ? 'দূরের'
+                          : 'Far'
+                        : bn
+                          ? 'কাছের'
+                          : 'Close'}
+                  </span>
+                </button>
+              )}
+              <button className="btn" onClick={onPause} aria-label={bn ? t.pause : 'Pause'}>
+                <Pause fill="currentColor" />
+              </button>
+            </div>
           </div>
         </div>
         {(alert || h.hitFlash > 0) && (

@@ -2,6 +2,7 @@ import { loadVehicle, releaseVehicle } from './VehicleAssets';
 import * as THREE from 'three';
 import type {
   ActiveDialogue,
+  CameraView,
   Difficulty,
   GameMode,
   GhostSample,
@@ -119,6 +120,14 @@ export class GameEngine {
   private distanceDriven = 0;
   private roadCoinsCollected = 0;
   private coinPickupFlash = 0;
+  private cameraView: CameraView = 'close';
+  private onCameraKey = (e: KeyboardEvent) => {
+    if (this.paused || this.finished || this.disposed || e.repeat) return;
+    if (e.code === 'KeyC' || e.code === 'KeyV') {
+      const next = this.cycleCameraView();
+      this.params.settings = { ...this.params.settings, cameraView: next };
+    }
+  };
   private diffCfg: DifficultyGameplayConfig;
   private targetsDisabledCount = 0;
   private decoyWarning: string | null = null;
@@ -160,6 +169,7 @@ export class GameEngine {
     this.callbacks = callbacks;
     this.rng = new SeededRandom(params.seed);
     this.diffCfg = getDifficultyConfig(params.difficulty);
+    this.cameraView = params.settings.cameraView ?? 'close';
     this.vehicleFactory = new VehicleFactory(this.assets);
     this.audio = new AudioManager(params.settings, (d) => {
       this.activeDialogue = d;
@@ -279,6 +289,7 @@ export class GameEngine {
     this.sceneResize.observe(this.container);
     window.addEventListener('touchend', this.unlockAudio);
     window.addEventListener('keydown', this.unlockAudio);
+    window.addEventListener('keydown', this.onCameraKey);
 
     this.callbacks.onStage(5);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -377,10 +388,28 @@ export class GameEngine {
 
   updateSettings(settings: SettingsState): void {
     this.params.settings = settings;
+    if (settings.cameraView && settings.cameraView !== this.cameraView) {
+      this.setCameraView(settings.cameraView);
+    }
     this.audio.updateSettings(settings);
     this.particles?.setEnabled(settings.effects);
     this.input.setTiltSensitivity(settings.tiltSensitivity ?? 'medium');
     this.input.setSteeringMode(settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch'));
+  }
+
+  setCameraView(view: CameraView): void {
+    this.cameraView = view;
+    if (this.playerVisual) {
+      this.playerVisual.group.visible = view !== 'driver';
+    }
+  }
+
+  cycleCameraView(): CameraView {
+    const order: CameraView[] = ['close', 'far', 'driver'];
+    const idx = order.indexOf(this.cameraView);
+    const next = order[(idx + 1) % order.length];
+    this.setCameraView(next);
+    return next;
   }
 
   calibrateTilt(): boolean {
@@ -708,22 +737,56 @@ export class GameEngine {
       this.audio.triggerDialogue('low_time');
     }
 
-    // Dynamic elevated third-person chase camera adapted for BOTH landscape & portrait aspects!
+    // 3 Player Camera Views: 'close' (default), 'far', and 'driver' (first-person POV)
     const aspect = this.camera.aspect || 1;
     const portraitFactor = THREE.MathUtils.clamp((1.05 - aspect) / 0.55, 0, 1);
-    const baseFov = 60 + portraitFactor * 18;
-    const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 12 + this.boostBlend * 7;
-    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 6));
-    this.camera.updateProjectionMatrix();
-
     const shake = this.params.settings.cameraShake ? this.camShake : 0;
-    const shakeX = (Math.random() - 0.5) * shake * 1.4;
-    const shakeY = (Math.random() - 0.5) * shake * 1.1;
-    const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * (0.72 - portraitFactor * 0.16), Math.min(1, dt * 6.5)) + shakeX;
-    const desiredCamY = 7.4 + portraitFactor * 3.0 - this.boostBlend * 0.35 + shakeY;
-    const desiredCamZ = this.playerZ + 12.8 + portraitFactor * 5.2 + this.boostBlend * 1.4;
-    this.camera.position.set(desiredCamX, desiredCamY, desiredCamZ);
-    this.camera.lookAt(this.playerX * 0.4, 1.2 + portraitFactor * 0.6, this.playerZ - (18 + portraitFactor * 10));
+    const shakeX = (Math.random() - 0.5) * shake * (this.cameraView === 'driver' ? 0.55 : 1.4);
+    const shakeY = (Math.random() - 0.5) * shake * (this.cameraView === 'driver' ? 0.45 : 1.1);
+
+    if (this.playerVisual) {
+      this.playerVisual.group.visible = this.cameraView !== 'driver';
+    }
+
+    if (this.cameraView === 'driver') {
+      const baseFov = 70 + portraitFactor * 12;
+      const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 10 + this.boostBlend * 8;
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 8));
+      this.camera.updateProjectionMatrix();
+
+      const camX = this.playerX + shakeX;
+      const camY = 1.68 + this.playerY - this.boostBlend * 0.08 + shakeY;
+      const camZ = this.playerZ - 0.55;
+      this.camera.position.set(camX, camY, camZ);
+      this.camera.lookAt(
+        this.playerX + this.playerVx * 0.12 + shakeX * 0.25,
+        1.48 + this.playerY * 0.5,
+        this.playerZ - 42,
+      );
+    } else if (this.cameraView === 'far') {
+      const baseFov = 62 + portraitFactor * 18;
+      const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 12 + this.boostBlend * 7;
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 6));
+      this.camera.updateProjectionMatrix();
+
+      const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * (0.68 - portraitFactor * 0.16), Math.min(1, dt * 6.5)) + shakeX;
+      const desiredCamY = 8.4 + portraitFactor * 3.2 - this.boostBlend * 0.35 + shakeY;
+      const desiredCamZ = this.playerZ + 15.2 + portraitFactor * 5.6 + this.boostBlend * 1.5;
+      this.camera.position.set(desiredCamX, desiredCamY, desiredCamZ);
+      this.camera.lookAt(this.playerX * 0.38, 1.3 + portraitFactor * 0.6, this.playerZ - (22 + portraitFactor * 10));
+    } else {
+      // 'close' (default): closer, faster-feeling chase camera behind the player car
+      const baseFov = 62 + portraitFactor * 16;
+      const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 11 + this.boostBlend * 7;
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 7));
+      this.camera.updateProjectionMatrix();
+
+      const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * (0.84 - portraitFactor * 0.12), Math.min(1, dt * 8)) + shakeX;
+      const desiredCamY = 4.5 + portraitFactor * 2.1 - this.boostBlend * 0.25 + shakeY;
+      const desiredCamZ = this.playerZ + 8.3 + portraitFactor * 3.8 + this.boostBlend * 1.1;
+      this.camera.position.set(desiredCamX, desiredCamY, desiredCamZ);
+      this.camera.lookAt(this.playerX * 0.65, 1.15 + portraitFactor * 0.45, this.playerZ - (16 + portraitFactor * 8));
+    }
 
     // End conditions
     if (this.playerHp <= 0) {
@@ -1052,6 +1115,7 @@ export class GameEngine {
       pendingCoins: this.roadCoinsCollected * 5,
       roadCoinsCollected: this.roadCoinsCollected,
       coinPickupFlash: this.coinPickupFlash,
+      cameraView: this.cameraView,
     });
   }
 
@@ -1060,6 +1124,7 @@ export class GameEngine {
     this.finished = true;
     window.removeEventListener('touchend', this.unlockAudio);
     window.removeEventListener('keydown', this.unlockAudio);
+    window.removeEventListener('keydown', this.onCameraKey);
     this.input.detach();
     this.audio.silenceEngine();
     this.audio.playResult(won);
@@ -1127,6 +1192,7 @@ export class GameEngine {
     this.sceneResize?.disconnect();
     window.removeEventListener('touchend', this.unlockAudio);
     window.removeEventListener('keydown', this.unlockAudio);
+    window.removeEventListener('keydown', this.onCameraKey);
     this.input.detach();
     releaseVehicle(this.playerVisual?.group);
     this.road?.dispose();

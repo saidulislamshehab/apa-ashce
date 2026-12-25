@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { useGameStore } from './store/useGameStore';
 import { MenuBackdrop3D } from './components/MenuBackdrop3D';
@@ -14,24 +14,90 @@ import { PauseModal } from './components/PauseModal';
 import { ResultModal } from './components/ResultModal';
 import { DailyRewardModal } from './components/DailyRewardModal';
 import { ProfileModal } from './components/ProfileModal';
+import { CreditsPage, PrivacyPage, NotFoundPage } from './components/StaticPages';
+import { navigatePath, normalizePath, resolveRoute, screenToPath } from './app/router';
 
 import { Recovery, RendererBoundary } from './components/Renderer';
 import { lobbyMusic } from './game/systems/LobbyMusicManager';
 
 const Intro = lazy(() => import('./components/IntroCutscene').then((m) => ({ default: m.IntroCutscene })));
 export default function App() {
-  const { screen, settings, runNonce, setScreen, restartGame } = useGameStore();
+  const { screen, settings, runNonce, dailyModalOpen, setScreen, setDailyModalOpen, setSelectedMission, restartGame } =
+    useGameStore();
   const inGame = ['playing', 'paused', 'result'].includes(screen);
   const [live, setLive] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [staticView, setStaticView] = useState<'none' | 'credits' | 'privacy' | 'not_found'>('none');
+  const hydratedRoute = useRef(false);
+
   const fail = useCallback((reason: unknown) => {
     console.error('3D interrupted', reason);
     if (useGameStore.getState().screen !== 'result') setError(reason || Error());
   }, []);
+
+  const applyUrlToState = useCallback(
+    (pathname: string, replaceAlias = false) => {
+      const normalized = normalizePath(pathname);
+      if (replaceAlias && pathname !== normalized) {
+        navigatePath(normalized, true);
+      }
+      const route = resolveRoute(normalized);
+      document.title = route.title;
+
+      if (route.view === 'credits' || route.view === 'privacy' || route.view === 'not_found') {
+        setStaticView(route.view);
+        setDailyModalOpen(false);
+        return;
+      }
+
+      setStaticView('none');
+      if (route.view === 'daily_rewards') {
+        setScreen('menu');
+        setDailyModalOpen(true);
+      } else if (route.view === 'shop') {
+        setDailyModalOpen(false);
+        setScreen('garage');
+      } else if (normalized === '/mission1') {
+        setDailyModalOpen(false);
+        setSelectedMission('mission_01');
+        setScreen('missions');
+      } else if (normalized === '/endless') {
+        setDailyModalOpen(false);
+        setScreen('menu');
+      } else {
+        setDailyModalOpen(false);
+        setScreen(route.view);
+      }
+    },
+    [setDailyModalOpen, setScreen, setSelectedMission],
+  );
+
+  // Sync URL → Store once on initial page load (preserves route on refresh!)
+  useEffect(() => {
+    if (hydratedRoute.current) return;
+    hydratedRoute.current = true;
+    applyUrlToState(window.location.pathname, true);
+
+    const onPopState = () => applyUrlToState(window.location.pathname, false);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlToState]);
+
+  // Sync Store → URL whenever user navigates via UI buttons
+  useEffect(() => {
+    if (!hydratedRoute.current || staticView !== 'none') return;
+    const targetPath = screenToPath(screen, dailyModalOpen);
+    navigatePath(targetPath, false);
+    document.title = resolveRoute(targetPath).title;
+  }, [screen, dailyModalOpen, staticView]);
+
   function back() {
     setLive(false);
+    setStaticView('none');
+    setDailyModalOpen(false);
     setScreen('menu');
     setError(null);
+    navigatePath('/', false);
   }
   useEffect(() => {
     document.documentElement.lang = settings.language;
@@ -43,6 +109,8 @@ export default function App() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === 'Escape' && !e.defaultPrevented && !inGame && screen !== 'intro' && !e.repeat) {
+        setStaticView('none');
+        setDailyModalOpen(false);
         setScreen('menu');
         setError(null);
         setLive(false);
@@ -50,12 +118,12 @@ export default function App() {
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [inGame, screen, setScreen]);
+  }, [inGame, screen, setScreen, setDailyModalOpen]);
   return (
     <div className="app-root">
       <div className="art" aria-hidden="true" />
       <Analytics />
-      {!error && (
+      {!error && staticView === 'none' && (
         <RendererBoundary key={runNonce} fail={fail}>
           {screen === 'intro' ? (
             <Suspense
@@ -83,6 +151,12 @@ export default function App() {
           }}
           back={back}
         />
+      ) : staticView === 'credits' ? (
+        <CreditsPage onHome={back} />
+      ) : staticView === 'privacy' ? (
+        <PrivacyPage onHome={back} />
+      ) : staticView === 'not_found' ? (
+        <NotFoundPage onHome={back} />
       ) : (
         <>
           {screen === 'menu' && <MainMenu live={live} toggle={() => setLive(!live)} />}
