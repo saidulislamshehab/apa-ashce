@@ -160,19 +160,19 @@ export function MobileControls({ mode, onTouch, onHorn, onCalibrate }: Props) {
           </button>
         )}
 
-        <button onPointerDown={onHorn} aria-label="হর্ন">
+        <button className="horn-btn" onPointerDown={onHorn} aria-label="হর্ন">
           <Volume2 />
+        </button>
+        <button {...bind('nitro')} className="nitro-btn" aria-label="নাইট্রো">
+          <Flame />
         </button>
       </div>
 
-      {/* Bottom-right pedals & nitro zone */}
-      <div>
+      {/* Bottom-right pedals zone */}
+      <div className="pedal-zone">
         <button {...bind('drift')}>ড্রিফট</button>
-        <button {...bind('nitro')} aria-label="নাইট্রো">
-          <Flame />
-        </button>
         <button {...bind('brake')}>ব্রেক</button>
-        <button {...bind('throttle')}>গ্যাস</button>
+        <button className="throttle-btn" {...bind('throttle')}>গ্যাস</button>
       </div>
     </div>
   );

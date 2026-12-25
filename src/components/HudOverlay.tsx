@@ -1,15 +1,22 @@
+import type { ReactNode, Ref } from 'react';
 import { Pause, Shield, Zap, Compass, Radar, Fuel, Timer, Crosshair, ChevronsUp } from 'lucide-react';
 import { useGameStore, useHud } from '../store/useGameStore';
 import { getMissionById } from '../data/missions';
 import { toBnDigits } from '../data/locales';
 import { Meter, useLanguage } from './UI';
+import { touchDevice } from '../game/engine/GraphicsConfig';
 
-export function HudOverlay({ onPause }: { onPause: () => void }) {
+export function HudOverlay({ onPause, deckRef, children }: {
+  onPause: () => void;
+  deckRef?: Ref<HTMLDivElement>;
+  children?: ReactNode;
+}) {
   const h = useHud((s) => s.snapshot);
   const { bn, t } = useLanguage();
   const fps = useGameStore((s) => s.settings.showFps);
   if (!h) return null;
   const hp = h.playerHp / h.playerMaxHp;
+  const boost = h.nitro / h.nitroMax;
   const mission = getMissionById(h.missionId);
   const title =
     h.mode === 'campaign'
@@ -29,132 +36,143 @@ export function HudOverlay({ onPause }: { onPause: () => void }) {
   return (
     <div className="hud">
       {h.damageFlash > 0 && <div className="flash" style={{ opacity: h.damageFlash }} />}
-      <div className="hud-top">
-        <section className="score">
-          <div className="mission-name">{title}</div>
-          <div>
-            <strong key={Math.floor(h.score / 100)}>{toBnDigits(h.score.toLocaleString())}</strong>
-            {h.combo > 1 && <em>×{toBnDigits(h.combo)}</em>}
-          </div>
-          <div className={h.timeRemainingSec < 18 ? 'danger' : ''}>
-            <Timer />
-            {toBnDigits(h.timeRemainingSec.toFixed(1))} সে.
-            <small>
-              {t.checkpoint} {toBnDigits(h.checkpoint)}/{toBnDigits(h.totalCheckpoints)}
-            </small>
-          </div>
-        </section>
-        <section className="target">
-          <div>
-            <Crosshair />
-            <span>
-              {t.target} ({bn ? `${toBnDigits(h.targetsRemaining)}/${toBnDigits(h.targetsTotal)}` : `${h.targetsRemaining}/${h.targetsTotal}`})
-            </span>
-            <small className="diff-tag">{t[h.difficulty]}</small>
-            <b>{toBnDigits(h.targetDistanceM)} মি.</b>
-          </div>
-          <div className="target-list">
-            {h.targets.map((tgt, idx) => (
-              <div key={tgt.id} className={'target-row' + (tgt.disabled ? ' disabled' : '')}>
-                <span>{bn ? `আপা-${toBnDigits(idx + 1)}` : tgt.label}</span>
-                <Meter value={tgt.maxHp > 0 ? tgt.hp / tgt.maxHp : 0} />
-                <em>{tgt.disabled ? '✓' : `${Math.round(tgt.hp)}`}</em>
-              </div>
-            ))}
-          </div>
-        </section>
-        <div className="right-top">
-          <div className="map">
-            {h.minimap.map((blip, i) => (
-              <i
-                key={i}
-                className={blip.kind}
-                style={{ left: 50 + blip.x * 46 + '%', top: 50 + blip.y * 47 + '%' }}
-              />
-            ))}
-          </div>
-          <button className="btn" onClick={onPause} aria-label={bn ? t.pause : 'Pause'}>
-            <Pause fill="currentColor" />
-          </button>
-        </div>
-      </div>
-      {(alert || h.hitFlash > 0) && (
-        <div className="notice" key={alert || 'hit'}>
-          {h.hitFlash > 0 ? (bn ? 'আঘাত!' : 'Target hit!') : alert}
-        </div>
-      )}
-      {h.steeringMode === 'tilt' && (
-        <div
-          className={'tilt-indicator' + (h.tiltConnected ? ' connected' : '')}
-          aria-label={bn ? 'টিল্ট স্টিয়ারিং নির্দেশক' : 'Tilt steering indicator'}
-        >
-          <span className="tilt-dot" />
-          <div className="tilt-track">
-            <i className="tilt-center" />
-            <b
-              className="tilt-needle"
-              style={{ left: `${50 + Math.max(-1, Math.min(1, h.tiltSteerValue)) * 44}%` }}
-            />
-          </div>
-        </div>
-      )}
-      <div className="hud-bottom">
-        <div className="condition">
-          <div className="effects">
-            {fps && <span>{toBnDigits(h.fps)} এফপিএস</span>}
-            {h.shieldActiveSec > 0 && (
-              <span>
-                <Shield />
-                {Math.ceil(h.shieldActiveSec)}
-              </span>
-            )}
-            {h.tractionActiveSec > 0 && (
-              <span>
-                <Zap />
-                {Math.ceil(h.tractionActiveSec)}
-              </span>
-            )}
-            {h.scannerActiveSec > 0 && (
-              <span>
-                <Compass />
-                {Math.ceil(h.scannerActiveSec)}
-              </span>
-            )}
-            {h.detectorActiveSec > 0 && (
-              <span>
-                <Radar />
-                {Math.ceil(h.detectorActiveSec)}
-              </span>
-            )}
-            {h.isOnMud && <span>{bn ? 'কাদা' : 'Mud'}</span>}
-            {h.isDrifting && <span>{bn ? 'ড্রিফট' : 'Drift'}</span>}
-          </div>
-          <section className={hp < 0.3 ? 'critical' : ''}>
+      <div className="drive-header">
+        <div className="hud-top">
+          <section className="score">
+            <div className="mission-name">{title}</div>
             <div>
-              <Shield />
-              {t.durability}
-              <b>{toBnDigits(Math.round(hp * 100))}%</b>
+              <strong key={Math.floor(h.score / 100)}>{toBnDigits(h.score.toLocaleString())}</strong>
+              {h.combo > 1 && <em>×{toBnDigits(h.combo)}</em>}
             </div>
-            <Meter value={hp} />
+            <div className={h.timeRemainingSec < 18 ? 'danger' : ''}>
+              <Timer />
+              {toBnDigits(h.timeRemainingSec.toFixed(1))} সে.
+              <small>
+                {t.checkpoint} {toBnDigits(h.checkpoint)}/{toBnDigits(h.totalCheckpoints)}
+              </small>
+            </div>
+          </section>
+          <section className="target">
+            <div>
+              <Crosshair />
+              <span>
+                {t.target} ({bn ? `${toBnDigits(h.targetsRemaining)}/${toBnDigits(h.targetsTotal)}` : `${h.targetsRemaining}/${h.targetsTotal}`})
+              </span>
+              <small className="diff-tag">{t[h.difficulty]}</small>
+              <b>{toBnDigits(h.targetDistanceM)} মি.</b>
+            </div>
+            <div className="target-list">
+              {h.targets.map((tgt, idx) => (
+                <div key={tgt.id} className={'target-row' + (tgt.disabled ? ' disabled' : '')}>
+                  <span>{bn ? `আপা-${toBnDigits(idx + 1)}` : tgt.label}</span>
+                  <Meter value={tgt.maxHp > 0 ? tgt.hp / tgt.maxHp : 0} />
+                  <em>{tgt.disabled ? '✓' : `${Math.round(tgt.hp)}`}</em>
+                </div>
+              ))}
+            </div>
+          </section>
+          <div className="right-top">
+            <div className="map">
+              {h.minimap.map((blip, i) => (
+                <i
+                  key={i}
+                  className={blip.kind}
+                  style={{ left: 50 + blip.x * 46 + '%', top: 50 + blip.y * 47 + '%' }}
+                />
+              ))}
+            </div>
+            <button className="btn" onClick={onPause} aria-label={bn ? t.pause : 'Pause'}>
+              <Pause fill="currentColor" />
+            </button>
+          </div>
+        </div>
+        {(alert || h.hitFlash > 0) && (
+          <div className="notice" key={alert || 'hit'}>
+            {h.hitFlash > 0 ? (bn ? 'আঘাত!' : 'Target hit!') : alert}
+          </div>
+        )}
+      </div>
+      <div className="drive-deck" ref={deckRef}>
+        {h.steeringMode === 'tilt' && (
+          <div
+            className={'tilt-indicator' + (h.tiltConnected ? ' connected' : '')}
+            aria-label={bn ? 'টিল্ট স্টিয়ারিং নির্দেশক' : 'Tilt steering indicator'}
+          >
+            <span className="tilt-dot" />
+            <div className="tilt-track">
+              <i className="tilt-center" />
+              <b
+                className="tilt-needle"
+                style={{ left: `${50 + Math.max(-1, Math.min(1, h.tiltSteerValue)) * 44}%` }}
+              />
+            </div>
+          </div>
+        )}
+        <div className="hud-bottom">
+          <div className="condition">
+            <div className="effects">
+              {touchDevice && (
+                <span className="boost-energy" title={bn ? 'নাইট্রো শক্তি' : 'Nitro energy'}>
+                  <Zap aria-hidden="true" />
+                  {toBnDigits(Math.round(boost * 100))}%
+                </span>
+              )}
+              {fps && <span>{toBnDigits(h.fps)} এফপিএস</span>}
+              {h.shieldActiveSec > 0 && (
+                <span>
+                  <Shield />
+                  {Math.ceil(h.shieldActiveSec)}
+                </span>
+              )}
+              {h.tractionActiveSec > 0 && (
+                <span>
+                  <Zap />
+                  {Math.ceil(h.tractionActiveSec)}
+                </span>
+              )}
+              {h.scannerActiveSec > 0 && (
+                <span>
+                  <Compass />
+                  {Math.ceil(h.scannerActiveSec)}
+                </span>
+              )}
+              {h.detectorActiveSec > 0 && (
+                <span>
+                  <Radar />
+                  {Math.ceil(h.detectorActiveSec)}
+                </span>
+              )}
+              {h.isOnMud && <span>{bn ? 'কাদা' : 'Mud'}</span>}
+              {h.isDrifting && <span>{bn ? 'ড্রিফট' : 'Drift'}</span>}
+            </div>
+            <section className={hp < 0.3 ? 'critical' : ''}>
+              <div>
+                <Shield />
+                {t.durability}
+                <b>{toBnDigits(Math.round(hp * 100))}%</b>
+              </div>
+              <Meter value={hp} />
+            </section>
+          </div>
+          <section className="speed">
+            <div>
+              গিয়ার {toBnDigits(h.gear)}
+              <b>{toBnDigits(h.speedKmh)}</b> {t.speed}
+            </div>
+            <div className="nitro">
+              <ChevronsUp />
+              {t.nitro}
+              {mission.fuelEnabled && (
+                <b>
+                  <Fuel />
+                  {toBnDigits(h.fuel)}%
+                </b>
+              )}
+            </div>
+            <Meter value={boost} />
           </section>
         </div>
-        <section className="speed">
-          <div>
-            গিয়ার {toBnDigits(h.gear)}
-            <b>{toBnDigits(h.speedKmh)}</b> {t.speed}
-          </div>
-          <div className="nitro">
-            <ChevronsUp />
-            {t.nitro}
-            {mission.fuelEnabled && (
-              <b>
-                <Fuel />
-                {toBnDigits(h.fuel)}%
-              </b>
-            )}
-          </div>
-          <Meter value={h.nitro / h.nitroMax} />
-        </section>
+        {children}
       </div>
     </div>
   );

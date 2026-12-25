@@ -3,10 +3,14 @@ import { MonitorX, RotateCcw, Home } from 'lucide-react';
 import { useLanguage } from './UI';
 
 export function checkWebGL() {
-  if (!window.WebGL2RenderingContext) throw Error('WebGL 2 unavailable');
-  const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl || gl.isContextLost()) throw Error('WebGL 2 unavailable');
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  const canvas = document.createElement('canvas');
+  const gl =
+    canvas.getContext('webgl2') ||
+    canvas.getContext('webgl') ||
+    canvas.getContext('experimental-webgl');
+  if (!gl || (gl as WebGLRenderingContext).isContextLost?.()) {
+    throw Error('WebGL unavailable');
+  }
 }
 
 export class RendererBoundary extends Component<{ children: ReactNode; fail: (error: unknown) => void }> {

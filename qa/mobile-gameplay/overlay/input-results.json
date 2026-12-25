@@ -1,0 +1,376 @@
+{
+  "chromium": "153.0.8010.12",
+  "projection": [
+    {
+      "viewport": [
+        320,
+        568
+      ],
+      "vehicleInCanvas": {
+        "left": 126.05783888672286,
+        "right": 155.14076623812298,
+        "top": 240.93579494823288,
+        "bottom": 274.7068824272008,
+        "coveredBy": [],
+        "width": 320,
+        "height": 568,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        360,
+        640
+      ],
+      "vehicleInCanvas": {
+        "left": 123.26887621767968,
+        "right": 160.5452765070369,
+        "top": 287.8298592629603,
+        "bottom": 328.1264502248563,
+        "coveredBy": [],
+        "width": 360,
+        "height": 640,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        375,
+        667
+      ],
+      "vehicleInCanvas": {
+        "left": 107.78451961461354,
+        "right": 150.1437953042482,
+        "top": 302.6952388749117,
+        "bottom": 345.14896073412814,
+        "coveredBy": [],
+        "width": 375,
+        "height": 667,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "vehicleInCanvas": {
+        "left": 88.8607869617652,
+        "right": 144.58227283097062,
+        "top": 415.2053895176136,
+        "bottom": 470.89426530689553,
+        "coveredBy": [],
+        "width": 390,
+        "height": 844,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        430,
+        932
+      ],
+      "vehicleInCanvas": {
+        "left": 94.76428226064453,
+        "right": 156.56606819306913,
+        "top": 459.10378798687583,
+        "bottom": 520.4837558991035,
+        "coveredBy": [],
+        "width": 430,
+        "height": 932,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        768,
+        1024
+      ],
+      "vehicleInCanvas": {
+        "left": 234.92461000238254,
+        "right": 317.7832831862098,
+        "top": 478.8696034959017,
+        "bottom": 563.3319165710831,
+        "coveredBy": [],
+        "width": 768,
+        "height": 1024,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        1024,
+        768
+      ],
+      "vehicleInCanvas": {
+        "left": 315.46097697114305,
+        "right": 440.1830246556526,
+        "top": 512.7699140606777,
+        "bottom": 645.0979764169833,
+        "coveredBy": [],
+        "width": 1024,
+        "height": 768,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "vehicleInCanvas": {
+        "left": 322.5289564403023,
+        "right": 386.99026251042886,
+        "top": 262.381476545074,
+        "bottom": 331.63550160090875,
+        "coveredBy": [],
+        "width": 844,
+        "height": 390,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        568,
+        320
+      ],
+      "vehicleInCanvas": {
+        "left": 190.46459424149353,
+        "right": 245.212900558547,
+        "top": 214.62922467041014,
+        "bottom": 270.92169962666156,
+        "coveredBy": [],
+        "width": 568,
+        "height": 320,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        320,
+        460
+      ],
+      "vehicleInCanvas": {
+        "left": 103.7771418925778,
+        "right": 134.0175153266026,
+        "top": 176.40614072570864,
+        "bottom": 206.9252793305943,
+        "coveredBy": [],
+        "width": 320,
+        "height": 460,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        600
+      ],
+      "variant": "toolbars",
+      "vehicleInCanvas": {
+        "left": 116.79877460132106,
+        "right": 158.09198254613617,
+        "top": 258.47933526697705,
+        "bottom": 299.38509442588503,
+        "coveredBy": [],
+        "width": 390,
+        "height": 600,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        726
+      ],
+      "variant": "safe-area",
+      "vehicleInCanvas": {
+        "left": 107.17176314475414,
+        "right": 152.0434021048069,
+        "top": 317.2124579518882,
+        "bottom": 361.80601714695587,
+        "coveredBy": [],
+        "width": 390,
+        "height": 726,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "variant": "restored",
+      "vehicleInCanvas": {
+        "left": 84.49598658553765,
+        "right": 140.58741226791312,
+        "top": 415.0216324175475,
+        "bottom": 470.7028902590654,
+        "coveredBy": [],
+        "width": 390,
+        "height": 844,
+        "aspectError": 0
+      }
+    }
+  ],
+  "blends": [
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "buttons": [
+        {
+          "name": "বাঁয়ে",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ডানে",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "হর্ন",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "নাইট্রো",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ড্রিফট",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ব্রেক",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "গ্যাস",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        }
+      ]
+    },
+    {
+      "viewport": [
+        768,
+        1024
+      ],
+      "buttons": [
+        {
+          "name": "বাঁয়ে",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ডানে",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "হর্ন",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "নাইট্রো",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ড্রিফট",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ব্রেক",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "গ্যাস",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        }
+      ]
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "buttons": [
+        {
+          "name": "বাঁয়ে",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ডানে",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "হর্ন",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "নাইট্রো",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ড্রিফট",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "ব্রেক",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        },
+        {
+          "name": "গ্যাস",
+          "alpha": 0.35,
+          "matches": 30,
+          "samples": 30
+        }
+      ]
+    }
+  ],
+  "multiTouch": "pass",
+  "horn": "pass",
+  "joystick": "pass",
+  "tiltCalibrationButton": "pass",
+  "pauseResume": "pass",
+  "desktopKeyboard": "pass",
+  "denseHudFixture": "pass",
+  "independentVisualViewportResize": "pass"
+}
