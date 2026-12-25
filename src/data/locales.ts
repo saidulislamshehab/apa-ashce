@@ -124,7 +124,7 @@ export const LOCALES: Record<
   bn: {
     gameTitle: 'আপা আসছে?',
     gameSubtitle: 'মহাপলায়ন',
-    playCampaign: 'অভিযান শুরু করুন',
+    playCampaign: 'খেলা শুরু করুন',
     endlessMode: 'অন্তহীন ধাওয়া',
     dailyChallenge: 'দৈনিক চ্যালেঞ্জ',
     leaderboard: 'সেরা খেলোয়াড়',
