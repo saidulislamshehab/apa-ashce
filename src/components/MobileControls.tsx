@@ -52,22 +52,24 @@ export function MobileControls({ onTouch, onHorn }: Props) {
   });
   return (
     <div ref={controls} className="mobile-controls" onContextMenu={e=>e.preventDefault()}>
-      <div>
-        <button {...bind('left')} aria-label="বাঁয়ে">
-          <ChevronLeft />
+      <div className="left-controls">
+        <button {...bind('nitro')} className="nitro-btn" aria-label="নাইট্রো">
+          <Flame />
         </button>
-        <button {...bind('right')} aria-label="ডানে">
-          <ChevronRight />
-        </button>
-        <button onPointerDown={onHorn} aria-label="হর্ন">
-          <Volume2 />
-        </button>
+        <div className="steering-row">
+          <button {...bind('left')} aria-label="বাঁয়ে">
+            <ChevronLeft />
+          </button>
+          <button {...bind('right')} aria-label="ডানে">
+            <ChevronRight />
+          </button>
+          <button onPointerDown={onHorn} aria-label="হর্ন">
+            <Volume2 />
+          </button>
+        </div>
       </div>
       <div>
         <button {...bind('drift')}>ড্রিফট</button>
-        <button {...bind('nitro')} aria-label="নাইট্রো">
-          <Flame />
-        </button>
         <button {...bind('brake')}>ব্রেক</button>
         <button {...bind('throttle')}>গ্যাস</button>
       </div>

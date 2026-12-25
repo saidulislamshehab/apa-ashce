@@ -328,6 +328,21 @@ section.target {
   gap: 6px;
   align-items: end;
 }
+.mobile-controls .left-controls {
+  flex-direction: column;
+  align-items: start;
+  gap: 6px;
+}
+.mobile-controls .steering-row {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+}
+.mobile-controls .nitro-btn {
+  color: #06121c;
+  background: var(--gold);
+  border-color: #fde68a;
+}
 .mobile-controls button {
   width: var(--size);
   height: var(--size);
@@ -477,5 +492,15 @@ section.target {
   .mobile-controls > div {gap:4px}
   .hud .score > div small {font-size:11px}
   .viewport[data-touch] .hud section.target {min-width:0;width:26%}
+}
+@media (orientation: portrait) {
+  .viewport[data-touch] .hud,
+  .viewport[data-touch] .mobile-controls {
+    --size: clamp(46px, 12.5vw, 58px);
+    font-size: clamp(11px, 2.9vw, 15px);
+  }
+  .viewport[data-touch] .hud-bottom {
+    bottom: calc(var(--b) + var(--size) * 2 + 16px);
+  }
 }
 .story .skip {min-height: 40px}

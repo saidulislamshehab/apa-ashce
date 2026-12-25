@@ -638,8 +638,12 @@ export class GameEngine {
       this.audio.triggerDialogue('low_time');
     }
 
-    // Dynamic elevated third-person chase camera
-    const targetFov = 60 + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 14 + (isBoosting ? 8 : 0);
+    // Dynamic elevated third-person chase camera (adapts to portrait & landscape)
+    const portraitBoost = this.camera.aspect < 1 ? Math.min(1, 1 - this.camera.aspect) : 0;
+    const targetFov = Math.min(
+      84,
+      60 + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 14 + (isBoosting ? 8 : 0) + portraitBoost * 26
+    );
     this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 6);
     this.camera.updateProjectionMatrix();
 
@@ -647,8 +651,8 @@ export class GameEngine {
     const shakeX = (Math.random() - 0.5) * shake * 1.4;
     const shakeY = (Math.random() - 0.5) * shake * 1.1;
     const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * 0.72, dt * 6.5) + shakeX;
-    const desiredCamY = 7.4 + (isBoosting ? -0.35 : 0) + shakeY;
-    const desiredCamZ = this.playerZ + 12.8 + (isBoosting ? 1.4 : 0);
+    const desiredCamY = 7.4 + portraitBoost * 2.2 + (isBoosting ? -0.35 : 0) + shakeY;
+    const desiredCamZ = this.playerZ + 12.8 + portraitBoost * 3.8 + (isBoosting ? 1.4 : 0);
     this.camera.position.set(desiredCamX, desiredCamY, desiredCamZ);
     this.camera.lookAt(this.playerX * 0.45, 1.4, this.playerZ - 18);
 
