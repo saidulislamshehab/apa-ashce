@@ -531,11 +531,20 @@ section.target {
 @media (orientation: portrait) {
   .viewport[data-touch] .hud,
   .viewport[data-touch] .mobile-controls {
-    --size: clamp(46px, 12.5vw, 58px);
-    font-size: clamp(11px, 2.9vw, 15px);
+    --size: clamp(44px, 12vw, 56px);
+    font-size: clamp(11px, 2.8vw, 15px);
+  }
+  .viewport[data-touch] .mobile-controls > div {
+    display: grid;
+    grid-template-columns: repeat(2, var(--size));
+    gap: 6px;
+    align-items: end;
+  }
+  .viewport[data-touch] .mobile-controls > div:last-child button:last-child {
+    grid-column: 2;
   }
   .viewport[data-touch] .hud-bottom {
-    bottom: calc(var(--b) + var(--size) * 2 + 16px);
+    bottom: calc(var(--b) + var(--size) * 2 + 22px);
   }
 }
 .story .skip {min-height: 40px}
