@@ -2,7 +2,19 @@ import { takeAudio } from '../engine/audioGesture';
 import { Howl } from 'howler';
 import { AUDIO_MANIFEST } from '../../data/audioManifest';
 import { DIALOGUE_LINES } from '../../data/dialogue';
-import type { ActiveDialogue, DialogueLine, SettingsState } from '../../types/game';
+import type { ActiveDialogue, DialogueLine, SettingsState, VehicleId } from '../../types/game';
+
+interface MotorVoice { idle: number; range: number; cutoff: number; wave: OscillatorType; horn: number[] }
+const motors: Record<VehicleId, MotorVoice> = {
+  old_sedan: { idle: 52, range: 130, cutoff: 290, wave: 'sawtooth', horn: [370,466] },
+  microbus: { idle: 44, range: 104, cutoff: 240, wave: 'square', horn: [294,392] },
+  mini_pickup: { idle: 48, range: 118, cutoff: 270, wave: 'sawtooth', horn: [330,415] },
+  patrol_car: { idle: 49, range: 155, cutoff: 350, wave: 'triangle', horn: [630] },
+  sports_car: { idle: 77, range: 244, cutoff: 610, wave: 'sawtooth', horn: [480,604] },
+  local_truck: { idle: 34, range: 79, cutoff: 210, wave: 'sawtooth', horn: [163,205] },
+  cng: { idle: 83, range: 152, cutoff: 460, wave: 'square', horn: [680,910] },
+  rickshaw: { idle: 32, range: 92, cutoff: 170, wave: 'triangle', horn: [1654,2639,4197] },
+};
 
 const GAMEPLAY_VOICE_KEYS = [
   'voice_apar_power_chai',
@@ -58,7 +70,7 @@ export class AudioManager {
   private lastVoiceKey = '';
   private lastCollisionVoiceAtSec = -999;
 
-  constructor(settings: SettingsState, onDialogue?: (d: ActiveDialogue) => void) {
+  constructor(settings: SettingsState, onDialogue?: (d: ActiveDialogue) => void, private vehicle: VehicleId = 'old_sedan') {
     this.updateSettings(settings);
     this.onDialogue = onDialogue;
     this.preloadManifest();
@@ -133,11 +145,11 @@ export class AudioManager {
 
     // Continuous engine hum
     const osc = this.ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.value = 62;
+    osc.type = motors[this.vehicle].wave;
+    osc.frequency.value = motors[this.vehicle].idle;
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 260;
+    filter.frequency.value = motors[this.vehicle].cutoff;
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
     osc.connect(filter).connect(gain).connect(this.ctx.destination);
@@ -180,7 +192,7 @@ export class AudioManager {
   updateEngine(speedRatio: number, boosting: boolean, drifting: boolean, rainIntensity: number): void {
     if (!this.ctx || !this.engineOsc || !this.engineGain) return;
     const now = this.ctx.currentTime;
-    const baseFreq = 54 + speedRatio * 140 + (boosting ? 55 : 0);
+    const baseFreq = motors[this.vehicle].idle + speedRatio * motors[this.vehicle].range + (boosting ? 55 : 0);
     this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.06);
     const targetGain = this.settings.muted
       ? 0
@@ -249,7 +261,7 @@ export class AudioManager {
     src.start(now);
   }
 
-  playHorn(style: 'car' | 'bus' | 'cng' = 'car'): void {
+  playHorn(style: VehicleId | 'car' | 'bus' = this.vehicle): void {
     const manifestHowl = this.howls.get('sfx_horn_bus');
     if (style === 'bus' && manifestHowl && !this.settings.muted) {
       manifestHowl.volume(this.settings.sfxVolume * 0.65);
@@ -258,17 +270,22 @@ export class AudioManager {
     }
     if (!this.ctx || this.settings.muted) return;
     const now = this.ctx.currentTime;
-    const freqs = style === 'bus' ? [185, 232] : style === 'cng' ? [680, 910] : [370, 466];
+    const freqs = style === 'bus' ? [185, 232] : style === 'car' ? motors.old_sedan.horn : motors[style].horn;
+    const duration = style === 'rickshaw' ? .65 : style === 'patrol_car' ? .78 : style === 'bus' || style === 'local_truck' ? .36 : .18;
     for (const f of freqs) {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = style === 'bus' ? 'sawtooth' : 'square';
+      osc.type = style === 'rickshaw' ? 'sine' : style === 'bus' || style === 'local_truck' ? 'sawtooth' : 'square';
       osc.frequency.setValueAtTime(f, now);
+      if (style === 'patrol_car') {
+        osc.frequency.exponentialRampToValueAtTime(1120, now + .32);
+        osc.frequency.exponentialRampToValueAtTime(570, now + duration);
+      }
       gain.gain.setValueAtTime(0.055 * this.settings.sfxVolume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + (style === 'bus' ? 0.36 : 0.16));
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
       osc.connect(gain).connect(this.ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.38);
+      osc.stop(now + duration + .02);
     }
   }
 

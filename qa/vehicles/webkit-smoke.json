@@ -1,0 +1,66 @@
+{
+  "browser": "webkit",
+  "version": "26.6",
+  "scope": "smoke",
+  "runs": [
+    {
+      "id": "cng",
+      "mode": "campaign",
+      "wheels": 3,
+      "steering": 1,
+      "anim": true,
+      "collision": true,
+      "ground": true,
+      "meshes": 6,
+      "triangles": 10480,
+      "glError": 0,
+      "stats": true,
+      "actualMode": "campaign"
+    }
+  ],
+  "layouts": [
+    {
+      "w": 320,
+      "h": 568,
+      "columns": 1,
+      "overflow": false,
+      "images": true
+    },
+    {
+      "w": 390,
+      "h": 844,
+      "columns": 1,
+      "overflow": false,
+      "images": true
+    },
+    {
+      "w": 568,
+      "h": 320,
+      "columns": 2,
+      "overflow": false,
+      "images": true
+    },
+    {
+      "w": 768,
+      "h": 1024,
+      "columns": 3,
+      "overflow": false,
+      "images": true
+    },
+    {
+      "w": 1024,
+      "h": 768,
+      "columns": 3,
+      "overflow": false,
+      "images": true
+    },
+    {
+      "w": 1440,
+      "h": 1000,
+      "columns": 4,
+      "overflow": false,
+      "images": true
+    }
+  ],
+  "errors": []
+}

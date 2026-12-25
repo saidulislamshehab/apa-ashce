@@ -74,40 +74,15 @@ export function MenuBackdrop3D({ fail }: { fail: (reason: unknown) => void }) {
       rim.position.set(2, 3, 5);
       scene.add(new T.HemisphereLight(0xffedd9, 0x697bad, 2.2), rim);
       const factory = new VehicleFactory(assets);
-      const hero = factory.createPlayerVehicle(vehicle);
+      const {loadVehicle, releaseVehicle} = await import('../game/engine/VehicleAssets');
+      const model = await loadVehicle(vehicle);
+      if (!active) { releaseVehicle(model ?? undefined); return; }
+      const hero = factory.createPlayerVehicle(vehicle, model);
+      const disposeScene = cleanup;
+      cleanup = () => { hero.group.removeFromParent(); releaseVehicle(hero.group); disposeScene(); };
       const target = factory.createGetawayVehicle(false);
       target.group.position.set(-1.4, 0, 11);
-      // Extra detail for the close-up only. Keep gameplay meshes lightweight.
-      if (['old_sedan', 'sports_car', 'patrol_car'].includes(vehicle)) {
-        const trim = new T.MeshStandardMaterial({ color: 0x101820, roughness: 0.43 });
-        const silver = new T.MeshStandardMaterial({ color: 0xbabdc0, roughness: 0.35 });
-        const detail = (
-          w: number,
-          h: number,
-          d: number,
-          x: number,
-          y: number,
-          z: number,
-          material = trim,
-        ) => {
-          const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), material);
-          mesh.position.set(x, y, z);
-          hero.group.add(mesh);
-        };
-        const sports = vehicle === 'sports_car';
-        detail(1.65, sports ? 0.33 : 0.43, 0.08, 0, sports ? 1.12 : 1.32, sports ? -0.71 : -0.95);
-        detail(2.06, 0.17, 0.2, 0, 0.455, -2.054);
-        detail(1, 0.29, 0.11, 0, 0.72, -2.04);
-        for (let i = 0; i < 4; i++) detail(0.95, 0.012, 0.02, 0, 0.63 + i * 0.06, -2.105, silver);
-        detail(0.6, 0.17, 0.03, 0, 0.46, -2.17, silver);
-        for (const side of [-1, 1]) {
-          detail(0.14, 0.13, 0.28, side * 1.05, 1.07, -0.85);
-          detail(0.04, 0.11, 4.04, side, 0.61, 0);
-          detail(0.05, 0.5, 0.08, side * 0.88, sports ? 1.06 : 1.32, 0.1);
-          detail(0.04, 0.035, 0.25, side, 0.91, 0.51, silver);
-        }
-      }
-      for (const car of [hero, target]) {
+      for (const car of model ? [target] : [hero, target]) {
         const shadow = new T.Mesh(
           new T.PlaneGeometry(car.halfW * 2.15, car.halfL * 2.1),
           new T.MeshBasicMaterial({ color: 0x030a14, transparent: true, opacity: 0.7 }),

@@ -1,3 +1,4 @@
+import { loadVehicle, releaseVehicle } from './VehicleAssets';
 import * as THREE from 'three';
 import type {
   ActiveDialogue,
@@ -163,7 +164,7 @@ export class GameEngine {
     this.audio = new AudioManager(params.settings, (d) => {
       this.activeDialogue = d;
       this.dialogueEnd = this.elapsedSec + 4;
-    });
+    }, params.vehicleId);
   }
 
   async init(): Promise<void> {
@@ -199,8 +200,9 @@ export class GameEngine {
     this.setupLights(mission, shadows, preset.shadowMapSize);
     this.callbacks.onStage(2);
 
-    await this.physics.init();
+    const [model] = await Promise.all([loadVehicle(this.params.vehicleId), this.physics.init()]);
     if (this.disposed) {
+      releaseVehicle(model ?? undefined);
       this.physics.dispose();
       return;
     }
@@ -215,7 +217,8 @@ export class GameEngine {
     this.timeRemaining = mission.timeLimitSec + this.diffCfg.timeBonusSec;
     this.nextCheckpointZ = -Math.max(240, 1200 / Math.max(2, Math.min(6, mission.checkpoints)));
 
-    this.playerVisual = this.vehicleFactory.createPlayerVehicle(this.params.vehicleId);
+    this.playerVisual = this.vehicleFactory.createPlayerVehicle(this.params.vehicleId, model,
+      mission.timeOfDay === 'night' || mission.timeOfDay === 'dusk' || mission.timeOfDay === 'morning_fog');
     this.scene.add(this.playerVisual.group);
     this.playerX = -mission.roadWidth * 0.14;
     this.playerSpeed = 14;
@@ -269,13 +272,7 @@ export class GameEngine {
     this.input.setSteeringMode(this.params.settings.steeringMode ?? (this.params.settings.tiltSteering ? 'tilt' : 'touch'));
     this.input.attach(
       () => this.callbacks.onPauseToggle(),
-      () => {
-        this.audio.unlock();
-        this.audio.playHorn(
-          this.params.vehicleId === 'cng' ? 'cng' : this.params.vehicleId === 'local_truck' ? 'bus' : 'car',
-        );
-        this.audio.triggerDialogue('horn');
-      },
+      () => this.triggerHorn(),
     );
 
     this.sceneResize = new ResizeObserver(this.handleResize);
@@ -405,9 +402,7 @@ export class GameEngine {
 
   triggerHorn(): void {
     this.audio.unlock();
-    this.audio.playHorn(
-      this.params.vehicleId === 'cng' ? 'cng' : this.params.vehicleId === 'local_truck' ? 'bus' : 'car',
-    );
+    this.audio.playHorn();
     this.audio.triggerDialogue('horn');
   }
 
@@ -611,7 +606,9 @@ export class GameEngine {
         this.playerVisual.nitroFlame.scale.set(s, s, 0.9 + Math.random() * 0.6);
       }
     }
-    for (const w of this.playerVisual.wheels) w.rotation.x -= this.playerSpeed * dt * 0.9;
+    this.playerVisual.patrolLights?.forEach((lamp, i) => { lamp.visible = (Math.floor(this.elapsedSec * 4) + i) % 2 === 0; });
+    for (const pivot of this.playerVisual.steering ?? []) pivot.rotation.y = -inp.steerAnalog * .46;
+    for (const wheel of this.playerVisual.wheels) wheel.rotation.x -= this.playerSpeed * dt / (this.playerVisual.wheelRadius || .36);
 
     // Update Rapier physics box for player & step world
     this.physics.upsertBox(
@@ -1131,6 +1128,7 @@ export class GameEngine {
     window.removeEventListener('touchend', this.unlockAudio);
     window.removeEventListener('keydown', this.unlockAudio);
     this.input.detach();
+    releaseVehicle(this.playerVisual?.group);
     this.road?.dispose();
     this.traffic?.dispose();
     this.getaway?.dispose();

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { CarFront, Check, Lock, Sparkles } from 'lucide-react';
+import { Check, LockKeyhole, Warehouse, KeyRound, Sparkles, CarFront } from 'lucide-react';
 import { VEHICLES } from '../data/vehicles';
 import { COSMETIC_ITEMS, ECONOMY_CONFIG } from '../game/config/economyConfig';
-import { useGameStore } from '../store/useGameStore';
 import { toBnDigits } from '../data/locales';
-import { Meter, Panel, useLanguage } from './UI';
+import { useGameStore } from '../store/useGameStore';
+import { Panel, useLanguage } from './UI';
+import { VehiclePreview, VehicleStats } from './VehicleDetails';
+import '../garage.css';
 
 export function GarageModal() {
   const {
@@ -18,21 +20,28 @@ export function GarageModal() {
     purchaseCosmetic,
     equipCosmetic,
   } = useGameStore();
-  const { t, bn } = useLanguage();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<'vehicles' | 'cosmetics'>('vehicles');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   return (
     <Panel
-      title={tab === 'vehicles' ? (bn ? 'গাড়ির গ্যারেজ' : 'Vehicle Garage') : bn ? 'কয়েন শপ' : 'Coin Shop'}
+      kind="garage"
+      title={
+        <>
+          <Warehouse aria-hidden="true" />
+          {tab === 'vehicles' ? t.garage : 'কয়েন শপ'}
+        </>
+      }
       action={
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#ffe285' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#ffe285' }}>
             <span className="coin-icon" aria-hidden="true">৳</span>
-            <b>{bn ? toBnDigits(coinBalance.toLocaleString()) : coinBalance.toLocaleString()}</b>
+            <b>{toBnDigits(coinBalance.toLocaleString())}</b>
           </span>
-          <strong>
-            {unlockedVehicles.length} / {VEHICLES.length}
+          <strong className="garage-count">
+            <KeyRound aria-hidden="true" />
+            উন্মুক্ত <b>{toBnDigits(unlockedVehicles.length)} / {toBnDigits(VEHICLES.length)}</b>
           </strong>
         </span>
       }
@@ -46,7 +55,7 @@ export function GarageModal() {
             setFeedback(null);
           }}
         >
-          <CarFront /> {bn ? 'গাড়ির গ্যারেজ' : 'Vehicles'}
+          <CarFront /> গাড়ির গ্যারেজ
         </button>
         <button
           className="btn"
@@ -56,7 +65,7 @@ export function GarageModal() {
             setFeedback(null);
           }}
         >
-          <Sparkles /> {bn ? 'কয়েন শপ (কসমেটিক)' : 'Cosmetic Shop'}
+          <Sparkles /> কয়েন শপ (কসমেটিক)
         </button>
       </div>
 
@@ -67,82 +76,93 @@ export function GarageModal() {
       )}
 
       {tab === 'vehicles' ? (
-        <div className="cards cars">
-          {VEHICLES.map((v) => {
-            const unlocked = unlockedVehicles.includes(v.id);
-            const equipped = selectedVehicleId === v.id;
-            const price = ECONOMY_CONFIG.vehiclePrices[v.id] ?? 0;
+        <div className="garage-grid">
+          {VEHICLES.map((vehicle) => {
+            const unlocked = unlockedVehicles.includes(vehicle.id);
+            const selected = vehicle.id === selectedVehicleId;
+            const price = ECONOMY_CONFIG.vehiclePrices[vehicle.id] ?? 0;
             const canAfford = coinBalance >= price;
-            const s = v.stats;
-            const names = bn
-              ? ['গতি', 'ত্বরণ', 'নিয়ন্ত্রণ', 'শক্তি', 'নাইট্রো']
-              : ['Speed', 'Accel', 'Handling', 'Armor', 'Nitro'];
             return (
-              <section className={equipped ? 'active' : ''} key={v.id}>
-                <h3>
-                  <CarFront color={v.primaryColor} />
-                  {bn ? v.nameBn : v.nameEn}
-                </h3>
-                <small>{bn ? v.taglineBn : v.taglineEn}</small>
-                {[
-                  [s.topSpeed, 220],
-                  [s.acceleration, 10],
-                  [s.handling, 10],
-                  [s.durability, 200],
-                  [s.nitroCapacity, 150],
-                ].map(([n, max], i) => (
-                  <div key={i} className="stat">
-                    {names[i]}
-                    <Meter value={n / max} />
-                    <b>{n}</b>
-                  </div>
-                ))}
-                {unlocked ? (
-                  <button
-                    disabled={equipped}
-                    className="btn"
-                    onClick={() => setSelectedVehicle(v.id)}
-                  >
-                    {equipped ? (
-                      <>
-                        <Check />
-                        {t.equipped}
-                      </>
-                    ) : (
-                      t.equip
-                    )}
-                  </button>
-                ) : (
-                  <button
-                    className={'btn' + (canAfford ? ' primary' : '')}
-                    disabled={!canAfford}
-                    onClick={() => {
-                      const res = purchaseVehicle(v.id);
-                      if (res.ok) {
-                        setFeedback(
-                          bn
-                            ? `${v.nameBn} সফলভাবে কেনা হয়েছে!`
-                            : `Unlocked ${v.nameEn}!`
-                        );
-                      } else if (res.error === 'insufficient') {
-                        setFeedback(bn ? 'অপর্যাপ্ত কয়েন' : 'Insufficient coins');
-                      }
-                    }}
-                  >
-                    {canAfford ? (
-                      <>
-                        <span className="coin-icon" aria-hidden="true">৳</span>
-                        {bn ? `গাড়ি কিনুন · ${toBnDigits(price)}` : `Buy · ${price}`}
-                      </>
-                    ) : (
-                      <>
-                        <Lock />
-                        {bn ? `অপর্যাপ্ত কয়েন (${toBnDigits(price)})` : `Need ${price} Coins`}
-                      </>
-                    )}
-                  </button>
-                )}
-              </section>
+              <article
+                key={vehicle.id}
+                className="vehicle-card"
+                data-id={vehicle.id}
+                data-state={selected ? 'selected' : unlocked ? 'available' : 'locked'}
+              >
+                <div className="vehicle-stage">
+                  <VehiclePreview vehicle={vehicle} />
+                  {selected && (
+                    <span className="vehicle-badge">
+                      <Check />
+                      {t.equipped}
+                    </span>
+                  )}
+                  {!unlocked && (
+                    <span className="vehicle-lock" aria-label={t.locked}>
+                      <LockKeyhole />
+                    </span>
+                  )}
+                </div>
+                <div className="vehicle-info">
+                  <h3>{vehicle.nameBn}</h3>
+                  <p>{vehicle.taglineBn}</p>
+                  <VehicleStats vehicle={vehicle} />
+                  {unlocked ? (
+                    <button
+                      className="btn vehicle-select"
+                      disabled={selected}
+                      aria-pressed={selected}
+                      onClick={() => setSelectedVehicle(vehicle.id)}
+                    >
+                      {selected ? (
+                        <>
+                          <Check />
+                          {t.equipped}
+                        </>
+                      ) : (
+                        <>
+                          <KeyRound />
+                          {t.equip}
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        className={'btn vehicle-select' + (canAfford && price > 0 ? ' primary' : '')}
+                        disabled={!canAfford || price <= 0}
+                        onClick={() => {
+                          const res = purchaseVehicle(vehicle.id);
+                          if (res.ok) {
+                            setFeedback(`${vehicle.nameBn} সফলভাবে কেনা হয়েছে!`);
+                          } else if (res.error === 'insufficient') {
+                            setFeedback('অপর্যাপ্ত কয়েন');
+                          }
+                        }}
+                      >
+                        {price > 0 ? (
+                          canAfford ? (
+                            <>
+                              <span className="coin-icon" aria-hidden="true">৳</span>
+                              কিনুন · {toBnDigits(price.toLocaleString())}
+                            </>
+                          ) : (
+                            <>
+                              <LockKeyhole />
+                              {vehicle.unlockRequirementBn} · ৳{toBnDigits(price.toLocaleString())}
+                            </>
+                          )
+                        ) : (
+                          <>
+                            <LockKeyhole />
+                            {vehicle.unlockRequirementBn}
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
             );
           })}
         </div>
@@ -165,12 +185,10 @@ export function GarageModal() {
                       border: '1px solid rgba(255,255,255,0.5)',
                     }}
                   />
-                  {bn ? item.nameBn : item.nameEn}
+                  {item.nameBn}
                 </h3>
-                <small>{bn ? item.descriptionBn : item.descriptionEn}</small>
-                <small style={{ opacity: 0.75, textTransform: 'uppercase' }}>
-                  {item.category} · {bn ? 'শুধু ভিজ্যুয়াল' : 'Cosmetic only'}
-                </small>
+                <small>{item.descriptionBn}</small>
+                <small style={{ opacity: 0.75 }}>শুধু ভিজ্যুয়াল</small>
                 {owned ? (
                   <button
                     className="btn"
@@ -178,12 +196,10 @@ export function GarageModal() {
                   >
                     {equipped ? (
                       <>
-                        <Check /> {bn ? 'ব্যবহৃত হচ্ছে' : 'Equipped'}
+                        <Check /> ব্যবহৃত হচ্ছে
                       </>
-                    ) : bn ? (
-                      'ব্যবহার করুন'
                     ) : (
-                      'Equip'
+                      'ব্যবহার করুন'
                     )}
                   </button>
                 ) : (
@@ -193,23 +209,21 @@ export function GarageModal() {
                     onClick={() => {
                       const res = purchaseCosmetic(item.id);
                       if (res.ok) {
-                        setFeedback(
-                          bn ? `${item.nameBn} কেনা হয়েছে!` : `Purchased ${item.nameEn}!`
-                        );
+                        setFeedback(`${item.nameBn} কেনা হয়েছে!`);
                       } else if (res.error === 'insufficient') {
-                        setFeedback(bn ? 'অপর্যাপ্ত কয়েন' : 'Insufficient coins');
+                        setFeedback('অপর্যাপ্ত কয়েন');
                       }
                     }}
                   >
                     {canAfford ? (
                       <>
                         <span className="coin-icon" aria-hidden="true">৳</span>
-                        {bn ? `কিনুন · ${toBnDigits(item.price)}` : `Buy · ${item.price}`}
+                        কিনুন · {toBnDigits(item.price.toLocaleString())}
                       </>
                     ) : (
                       <>
-                        <Lock />
-                        {bn ? `অপর্যাপ্ত কয়েন (${toBnDigits(item.price)})` : `Need ${item.price} Coins`}
+                        <LockKeyhole />
+                        অপর্যাপ্ত কয়েন ({toBnDigits(item.price.toLocaleString())})
                       </>
                     )}
                   </button>

@@ -1,3 +1,4 @@
+import { loadVehicle, releaseVehicle } from '../engine/VehicleAssets';
 import * as THREE from 'three';
 import type { SettingsState, VehicleId } from '../../types/game';
 import { AssetLoader } from '../engine/AssetLoader';
@@ -109,7 +110,9 @@ export class IntroCutsceneEngine {
     this.audio = new CinematicAudio(settings);
   }
 
-  init(): void {
+  async init(): Promise<void> {
+    const model = await loadVehicle(this.vehicleId);
+    if (this.disposed || this.finished) { releaseVehicle(model ?? undefined); return; }
     const preset = visualPreset(this.settings.graphics);
     this.budget = new RenderBudget(preset.pixelRatioCap, this.settings.resolution);
 
@@ -163,7 +166,7 @@ export class IntroCutsceneEngine {
     this.buildSkyDome();
     this.buildWorld(preset.envPropDensity);
     this.buildMorningDust(preset.envPropDensity);
-    this.buildActors();
+    this.buildActors(model);
     this.particles = new ParticleSystem(this.scene, Math.min(180, preset.maxParticles), 0);
 
     window.addEventListener('resize', this.handleResize);
@@ -414,7 +417,7 @@ export class IntroCutsceneEngine {
     return g;
   }
 
-  private buildActors(): void {
+  private buildActors(model: THREE.Group | null): void {
     // Stylized low-poly 3D Apa (cream floral saree, purple borders, glasses, walking stick)
     this.apa = createApa3DCharacter();
     this.apa.root.position.set(-2.6, 0, -21.0);
@@ -440,7 +443,7 @@ export class IntroCutsceneEngine {
     this.scene.add(this.getawayCar.group);
 
     // Protagonist ("Mama") standing casually beside his parked car farther back
-    this.playerCar = this.vehicleFactory.createPlayerVehicle(this.vehicleId);
+    this.playerCar = this.vehicleFactory.createPlayerVehicle(this.vehicleId, model);
     this.playerCar.group.position.set(2.4, 0, 0);
     this.scene.add(this.playerCar.group);
 
@@ -1006,6 +1009,7 @@ export class IntroCutsceneEngine {
     this.apa?.dispose();
     this.playerChar?.dispose();
     this.particles?.dispose();
+    releaseVehicle(this.playerCar?.group);
     this.assets.dispose();
     this.renderer?.dispose();
   }

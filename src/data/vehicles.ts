@@ -140,7 +140,7 @@ export const VEHICLES: VehicleDef[] = [
       mass: 0.72,
     },
     unlockRequirementEn: 'Discover secret achievement: CNG Legend',
-    unlockRequirementBn: 'গোপন অ্যাচিভমেন্ট আনলক করুন: CNG Legend',
+    unlockRequirementBn: 'এক ধাওয়ায় ১২টি নিয়ার মিস করে জিতুন',
     isSecret: true,
   },
   {
@@ -161,7 +161,7 @@ export const VEHICLES: VehicleDef[] = [
       mass: 0.45,
     },
     unlockRequirementEn: 'Discover secret achievement: রিকশা মোড',
-    unlockRequirementBn: 'গোপন অ্যাচিভমেন্ট আনলক করুন: রিকশা মোড',
+    unlockRequirementBn: 'এক্সট্রিম বা নাইটমেয়ারে জিতুন',
     isSecret: true,
   },
 ];

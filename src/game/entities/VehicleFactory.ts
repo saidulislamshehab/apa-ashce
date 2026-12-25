@@ -7,7 +7,10 @@ import { TRUCK_SLOGANS } from '../../data/signboards';
 export interface VehicleVisual {
   group: THREE.Group;
   wheels: THREE.Object3D[];
-  headlights: THREE.Mesh[];
+  headlights: THREE.Object3D[];
+  steering?: THREE.Object3D[];
+  wheelRadius?: number;
+  patrolLights?: THREE.Mesh[];
   shieldMesh?: THREE.Mesh;
   nitroFlame?: THREE.Mesh;
   clueRing?: THREE.Mesh;
@@ -82,7 +85,89 @@ function addLights(
 export class VehicleFactory {
   constructor(private assets: AssetLoader) {}
 
-  createPlayerVehicle(id: VehicleId): VehicleVisual {
+  createPlayerVehicle(id: VehicleId, model: THREE.Group | null, illuminateRoad = false): VehicleVisual {
+    const visual = model ? this.rigModel(model, id) : this.createFallback(id);
+    const { group, halfW, halfL } = visual;
+    if (model && illuminateRoad) {
+      // One feathered light pool for the pair of headlights, including on low graphics.
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 96;
+      const ctx = canvas.getContext('2d')!;
+      for (const lamp of visual.headlights) {
+        const x = 48 + lamp.position.x * 10;
+        const pool = ctx.createRadialGradient(x,92,1,x,86,75);
+        pool.addColorStop(0,'rgba(255,237,172,.37)');
+        pool.addColorStop(.6,'rgba(255,235,171,.09)');
+        pool.addColorStop(1,'transparent');
+        ctx.fillStyle = pool;
+        ctx.beginPath(); ctx.moveTo(x-4,96); ctx.lineTo(x-30,0); ctx.lineTo(x+30,0); ctx.lineTo(x+4,96); ctx.fill();
+      }
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(8,10),new THREE.MeshBasicMaterial({
+        map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+      }));
+      beam.rotation.x = -Math.PI / 2; beam.position.set(0,.032,-halfL-5); group.add(beam);
+    }
+    // Shield bubble
+    const shieldMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(Math.max(halfW, halfL) + 0.55, 16, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0xa855f7,
+        transparent: true,
+        opacity: 0.24,
+        wireframe: true,
+      })
+    );
+    shieldMesh.position.y = 1.0;
+    shieldMesh.visible = false;
+    group.add(shieldMesh);
+
+    // Nitro exhaust flame
+    const nitroFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.45, 2.2, 8).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+    );
+    nitroFlame.position.set(0, 0.52, halfL + 1.15);
+    nitroFlame.visible = false;
+    group.add(nitroFlame);
+
+    return { ...visual, shieldMesh, nitroFlame };
+  }
+
+  private rigModel(group: THREE.Group, id: VehicleId): VehicleVisual {
+    const wheels: THREE.Object3D[] = [], steering: THREE.Object3D[] = [];
+    group.traverse(node => {
+      if (node.name.startsWith('steer_')) steering.push(node);
+      if (node.name.startsWith('tire_')) wheels.push(node);
+    });
+    const bounds = new THREE.Box3().setFromObject(group, true);
+    const halfW = Math.max(-bounds.min.x, bounds.max.x);
+    const halfL = Math.max(-bounds.min.z, bounds.max.z);
+    const headlights: THREE.Object3D[] = [];
+    for (const side of (id === 'cng' || id === 'rickshaw' ? [0] : [-1, 1])) {
+      const socket = new THREE.Object3D();
+      socket.position.set(side * halfW * .65, bounds.max.y * .44, -halfL);
+      headlights.push(socket);
+      group.add(socket);
+    }
+    const shade = document.createElement('canvas');
+    shade.width = shade.height = 64;
+    const ctx = shade.getContext('2d')!;
+    const fade = ctx.createRadialGradient(32,32,4,32,32,32);
+    fade.addColorStop(0,'rgba(0,0,0,.5)'); fade.addColorStop(.68,'rgba(0,0,0,.30)'); fade.addColorStop(1,'transparent');
+    ctx.fillStyle = fade; ctx.fillRect(0,0,64,64);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2.65,halfL * 2.42),
+      new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(shade), transparent:true, depthWrite:false}));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = .018; group.add(shadow);
+    const patrolLights = id === 'patrol_car' ? [-1,1].map(side => {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(.394,.136,.228),
+        new THREE.MeshBasicMaterial({color: side < 0 ? 0xff4052 : 0x449aff}));
+      lamp.position.set(side * .22,2.04,-.42); group.add(lamp); return lamp;
+    }) : undefined;
+    return { group, steering, wheels, headlights, patrolLights, wheelRadius: wheels[0]?.parent?.position.y,
+      halfW, halfL, halfH: bounds.max.y / 2 };
+  }
+
+  private createFallback(id: VehicleId): VehicleVisual {
     const def = VEHICLE_MAP[id];
     const group = new THREE.Group();
     const wheels: THREE.Object3D[] = [];
@@ -236,32 +321,9 @@ export class VehicleFactory {
 
     wheels.forEach((w) => group.add(w));
     addLights(group, halfW, halfL, 0.72, headlights, true);
-
-    // Shield bubble
-    const shieldMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(Math.max(halfW, halfL) + 0.55, 16, 12),
-      new THREE.MeshBasicMaterial({
-        color: 0xa855f7,
-        transparent: true,
-        opacity: 0.24,
-        wireframe: true,
-      })
-    );
-    shieldMesh.position.y = 1.0;
-    shieldMesh.visible = false;
-    group.add(shieldMesh);
-
-    // Nitro exhaust flame
-    const nitroFlame = new THREE.Mesh(
-      new THREE.ConeGeometry(0.45, 2.2, 8).rotateX(Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
-    );
-    nitroFlame.position.set(0, 0.52, halfL + 1.15);
-    nitroFlame.visible = false;
-    group.add(nitroFlame);
-
-    return { group, wheels, headlights, shieldMesh, nitroFlame, halfW, halfL, halfH };
+    return { group, wheels, headlights, halfW, halfL, halfH };
   }
+
 
   createGetawayVehicle(isDecoy: boolean, armored = false): VehicleVisual {
     const group = new THREE.Group();

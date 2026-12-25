@@ -1,6 +1,8 @@
+import { VehicleReward } from './VehicleReward';
 import { useState } from 'react';
 import { Trophy, Home, RotateCcw, ArrowRight, Send, Award } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
+import { toBnDigits } from '../data/locales';
 import { VEHICLE_MAP } from '../data/vehicles';
 import { CAMPAIGN_MISSIONS, getMissionById } from '../data/missions';
 import { EASTER_EGGS } from '../data/easterEggs';
@@ -13,7 +15,9 @@ export function ResultModal() {
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState(false);
+  const [rewardIndex, setRewardIndex] = useState(0);
   if (!r) return null;
+  const reward = r.won ? r.newlyUnlockedVehicles[rewardIndex] : undefined;
   const mission = getMissionById(r.missionId);
   const next = r.won && r.mode === 'campaign' ? CAMPAIGN_MISSIONS[mission.number] : undefined;
   const b = r.breakdown;
@@ -67,74 +71,77 @@ export function ResultModal() {
   ];
   return (
     <div className="overlay">
+      {reward && <VehicleReward key={reward} id={reward} dismiss={() => setRewardIndex(i => i + 1)} />}
       <section className={'panel result ' + (r.won ? 'win' : 'loss')}>
         <div className="panel-body">
           <div className="summary">
             <small>
               {bn ? mission.titleBn : mission.titleEn} · {t[r.difficulty]}{' '}
-              {r.mode === 'endless' && ' · W' + r.endlessWave}
+              {r.mode === 'endless' && ' · তরঙ্গ ' + toBnDigits(r.endlessWave)}
             </small>
             <h2>{reasons[r.reason]}</h2>
             {r.won && <Stars count={r.stars} />}
             <strong>
-              {r.score.toLocaleString()} <small>{bn ? 'পয়েন্ট' : 'PTS'}</small>
+              {toBnDigits(r.score.toLocaleString())} <small>পয়েন্ট</small>
             </strong>
             <p>
-              {r.timeSec.toFixed(2)}s · {r.distanceM.toLocaleString()} m
-              {` · ${bn ? 'আঘাত' : 'APA Hits'}: ${r.targetHits} · ${bn ? 'ডিকয়' : 'Decoys'}: ${r.decoyHits}`}
+              {toBnDigits(r.timeSec.toFixed(2))} সে. · {toBnDigits(r.distanceM.toLocaleString())} মি.
+              {r.targetsTotal !== undefined
+                ? ` · থামানো গাড়ি: ${toBnDigits(r.targetsDisabled ?? 0)}/${toBnDigits(r.targetsTotal)}`
+                : ` · আঘাত: ${toBnDigits(r.targetHits)} · ডিকয়: ${toBnDigits(r.decoyHits)}`}
             </p>
             {r.coinReward && r.won && (
               <div className="coin-breakdown" style={{ width: '100%', textAlign: 'left' }}>
                 <div className="pair">
-                  <span>{bn ? 'বেস পুরস্কার' : 'Base Reward'}</span>
-                  <b>+{r.coinReward.base}</b>
+                  <span>বেস পুরস্কার</span>
+                  <b>+{toBnDigits(r.coinReward.base)}</b>
                 </div>
                 {r.coinReward.firstTime > 0 && (
                   <div className="pair">
-                    <span>{bn ? 'প্রথমবার সম্পন্ন বোনাস' : 'First-Time Bonus'}</span>
-                    <b>+{r.coinReward.firstTime}</b>
+                    <span>প্রথমবার সম্পন্ন বোনাস</span>
+                    <b>+{toBnDigits(r.coinReward.firstTime)}</b>
                   </div>
                 )}
                 {r.coinReward.noDecoy > 0 && (
                   <div className="pair">
-                    <span>{bn ? 'ডিকয় না মারার বোনাস' : 'No-Decoy Bonus'}</span>
-                    <b>+{r.coinReward.noDecoy}</b>
+                    <span>ডিকয় না মারার বোনাস</span>
+                    <b>+{toBnDigits(r.coinReward.noDecoy)}</b>
                   </div>
                 )}
                 {r.coinReward.accuracy > 0 && (
                   <div className="pair">
-                    <span>{bn ? 'নির্ভুল ড্রাইভিং বোনাস' : 'Accuracy Bonus'}</span>
-                    <b>+{r.coinReward.accuracy}</b>
+                    <span>নির্ভুল ড্রাইভিং বোনাস</span>
+                    <b>+{toBnDigits(r.coinReward.accuracy)}</b>
                   </div>
                 )}
                 {r.coinReward.notDisabled > 0 && (
                   <div className="pair">
-                    <span>{bn ? 'গাড়ি অক্ষত বোনাস' : 'Durability Bonus'}</span>
-                    <b>+{r.coinReward.notDisabled}</b>
+                    <span>গাড়ি অক্ষত বোনাস</span>
+                    <b>+{toBnDigits(r.coinReward.notDisabled)}</b>
                   </div>
                 )}
                 {r.coinReward.roadCoins > 0 && (
                   <div className="pair">
-                    <span>{bn ? 'রাস্তার কয়েন' : 'Road Coins'}</span>
-                    <b>+{r.coinReward.roadCoins}</b>
+                    <span>রাস্তার কয়েন</span>
+                    <b>+{toBnDigits(r.coinReward.roadCoins)}</b>
                   </div>
                 )}
                 <div className="pair coin-total">
                   <span>
                     <span className="coin-icon" aria-hidden="true" style={{ marginRight: 6 }}>৳</span>
-                    {bn ? 'মোট অর্জন' : 'Total Earned'}
+                    মোট অর্জন
                   </span>
-                  <b>+{r.coinReward.total} COINS</b>
+                  <b>+{toBnDigits(r.coinReward.total)} কয়েন</b>
                 </div>
                 <div className="pair" style={{ fontSize: 12, opacity: 0.8 }}>
-                  <span>{bn ? 'আগের ব্যালেন্স' : 'Previous'}: {r.coinReward.previousBalance.toLocaleString()}</span>
-                  <span>{bn ? 'নতুন ব্যালেন্স' : 'New Balance'}: <b>{r.coinReward.newBalance.toLocaleString()}</b></span>
+                  <span>আগের ব্যালেন্স: {toBnDigits(r.coinReward.previousBalance.toLocaleString())}</span>
+                  <span>নতুন ব্যালেন্স: <b>{toBnDigits(r.coinReward.newBalance.toLocaleString())}</b></span>
                 </div>
               </div>
             )}
-            {r.isPersonalBest && <b>{bn ? 'নতুন রেকর্ড' : 'New personal best'}</b>}
+            {r.isPersonalBest && <b>নতুন রেকর্ড</b>}
             <small>
-              {bn ? 'আগের সেরা' : 'Previous best'} · {r.previousBest?.toLocaleString() ?? '—'}
+              আগের সেরা · {r.previousBest !== undefined ? toBnDigits(r.previousBest.toLocaleString()) : '—'}
             </small>
             {rewards.length > 0 && (
               <p>
@@ -146,7 +153,7 @@ export function ResultModal() {
             {values.map((v, i) => (
               <div className="pair" key={i}>
                 <span>{labels[i]}</span>
-                <b>{v.toLocaleString()}</b>
+                <b>{toBnDigits(v.toLocaleString())}</b>
               </div>
             ))}
           </div>
@@ -169,9 +176,9 @@ export function ResultModal() {
                 setSent(response.ok);
                 setMessage(
                   response.ok
-                    ? (bn ? 'স্কোর পাঠানো হয়েছে' : 'Submitted') +
-                        (response.verified && response.rank ? ' · #' + response.rank : '')
-                    : response.message || 'Offline',
+                    ? 'স্কোর পাঠানো হয়েছে' +
+                        (response.verified && response.rank ? ' · #' + toBnDigits(response.rank) : '')
+                    : response.message || 'অফলাইন',
                 );
               }}
             >
@@ -180,15 +187,15 @@ export function ResultModal() {
             </button>
             <CopyScore
               text={
-                'APA ASHCE? · ' +
+                'আপা আসছে? · ' +
                 reasons[r.reason] +
                 ' · ' +
-                r.score.toLocaleString() +
+                toBnDigits(r.score.toLocaleString()) +
                 ' · ' +
-                r.difficulty +
+                t[r.difficulty] +
                 ' · ' +
-                r.timeSec +
-                's'
+                toBnDigits(r.timeSec) +
+                ' সে.'
               }
             />
             {message && <p role="status">{message}</p>}

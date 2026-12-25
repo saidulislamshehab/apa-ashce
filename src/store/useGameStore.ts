@@ -11,6 +11,7 @@ import type {
   VehicleId,
 } from '../types/game';
 import { CAMPAIGN_MISSIONS, getDailyChallengeMission } from '../data/missions';
+import { VEHICLE_MAP } from '../data/vehicles';
 import { submitScore } from '../services/api';
 import {
   COSMETIC_MAP,
@@ -143,6 +144,11 @@ const DEFAULT_SETTINGS: SettingsState = {
   showFps: false,
 };
 
+const missionVehicles: ReadonlyArray<readonly [string, VehicleId]> = [
+  ['mission_02', 'microbus'], ['mission_04', 'mini_pickup'], ['mission_06', 'patrol_car'],
+  ['mission_08', 'sports_car'], ['mission_10', 'local_truck'],
+];
+
 function getDailySeed(): number {
   const now = new Date();
   return now.getUTCFullYear() * 10000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
@@ -158,7 +164,7 @@ export const useGameStore = create<GameStoreState>()(
       activeMode: 'campaign',
       activeSeed: 20261225,
       runNonce: 0,
-      username: 'DhakaDrifter',
+      username: 'ঢাকা ড্রিফটার',
       settings: DEFAULT_SETTINGS,
 
       completedMissions: {},
@@ -286,14 +292,10 @@ export const useGameStore = create<GameStoreState>()(
         const s = get();
         if (s.unlockedAchievements.includes(id)) return false;
         const nextAchievements = [...s.unlockedAchievements, id];
-        const nextVehicles = [...s.unlockedVehicles];
         let secretMissionUnlocked = s.secretMissionUnlocked;
-        if (id === 'cng_legend' && !nextVehicles.includes('cng')) nextVehicles.push('cng');
-        if (id === 'rickshaw_mode' && !nextVehicles.includes('rickshaw')) nextVehicles.push('rickshaw');
         if (id === 'december_mystery') secretMissionUnlocked = true;
         set({
           unlockedAchievements: nextAchievements,
-          unlockedVehicles: nextVehicles,
           secretMissionUnlocked,
         });
         return true;
@@ -380,14 +382,8 @@ export const useGameStore = create<GameStoreState>()(
           };
 
           // Progressive vehicle unlocks
-          if (completed['mission_02']) addVeh('microbus');
-          if (completed['mission_04']) addVeh('mini_pickup');
-          if (completed['mission_06']) addVeh('patrol_car');
-          if (completed['mission_08']) addVeh('sports_car');
-          if (completed['mission_10']) {
-            addVeh('local_truck');
-            nightmareUnlocked = true;
-          }
+          for (const [mission, vehicle] of missionVehicles) if (completed[mission]) addVeh(vehicle);
+          if (completed.mission_10) nightmareUnlocked = true;
 
           // Achievements
           if (result.remainingHpPct >= 99.5) addAch('dhakar_asol_driver');
@@ -412,7 +408,6 @@ export const useGameStore = create<GameStoreState>()(
           if (allNightmare) addAch('banglar_boss');
         } else {
           winStreak = 0;
-          if (result.nearMisses >= 12) addAch('cng_legend');
         }
 
         if (result.mode === 'endless') {
@@ -526,13 +521,13 @@ export const useGameStore = create<GameStoreState>()(
           previousBest:
             result.mode === 'endless' ? s.endlessBestScore : s.completedMissions[result.missionId]?.bestScore,
           newlyUnlockedAchievements: Array.from(new Set([...result.newlyUnlockedAchievements, ...newAch])),
-          newlyUnlockedVehicles: Array.from(new Set([...result.newlyUnlockedVehicles, ...newVeh])),
+          newlyUnlockedVehicles: newVeh,
           isPersonalBest,
         };
 
         // Auto-save high scores directly to Firebase Firestore for everyone
         if (enrichedResult.score > 0) {
-          void submitScore(s.username || 'DhakaDrifter', enrichedResult);
+          void submitScore(s.username || 'ঢাকা ড্রিফটার', enrichedResult);
         }
 
         set({
@@ -698,7 +693,14 @@ export const useGameStore = create<GameStoreState>()(
       name: 'apa-ashce-3d-save-v1',
       merge: (saved, current) => {
         const data = saved as Partial<GameStoreState> | undefined;
-        return { ...current, ...data, settings: { ...DEFAULT_SETTINGS, ...data?.settings } };
+        const owned = new Set<VehicleId>(['old_sedan', ...(data?.unlockedVehicles ?? []).filter(id => Object.hasOwn(VEHICLE_MAP, id))]);
+        for (const [mission, vehicle] of missionVehicles) if (data?.completedMissions?.[mission]) owned.add(vehicle);
+        if (data?.unlockedAchievements?.includes('cng_legend')) owned.add('cng');
+        if (data?.unlockedAchievements?.includes('rickshaw_mode')) owned.add('rickshaw');
+        const selected = data?.selectedVehicleId;
+        return { ...current, ...data, unlockedVehicles: [...owned],
+          selectedVehicleId: selected && owned.has(selected) ? selected : 'old_sedan',
+          settings: { ...DEFAULT_SETTINGS, ...data?.settings } };
       },
       partialize: (s) => ({
         watched: s.watched,

@@ -66,11 +66,11 @@ export const EASTER_EGGS: EasterEggDef[] = [
   {
     id: 'cng_legend',
     titleEn: 'CNG Legend',
-    titleBn: 'CNG Legend',
+    titleBn: 'সিএনজি লিজেন্ড',
     hintEn: 'Thread the needle 12 times in one chase.',
     hintBn: 'এক চেজে ১২টি ক্লোজ ওভারটেক...',
     descriptionEn: 'Earned 12+ near misses in a single chase.',
-    descriptionBn: 'এক ম্যাচেই ১২+ নিয়ার মিস! সিএনজি লিজেন্ড আনলক!',
+    descriptionBn: 'এক ম্যাচে ১২টি নিয়ার মিস করে জয়! সিএনজি লিজেন্ড আনলক!',
     hidden: true,
     rewardTextEn: 'Unlocks secret vehicle: CNG Legend',
     rewardTextBn: 'আনলক: সিএনজি লিজেন্ড গাড়ি',
