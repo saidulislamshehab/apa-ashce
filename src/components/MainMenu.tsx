@@ -157,7 +157,12 @@ export function MainMenu({ live, toggle }: { live: boolean; toggle: () => void }
             {t.watchIntro}
           </button>
         </nav>
-        <small>{t.satireNote}</small>
+        <small>
+          <span style={{ display: 'block', color: 'rgba(255, 224, 128, 0.9)', fontWeight: 700, letterSpacing: '0.02em' }}>
+            © ২০২৬ আপা আসছে?
+          </span>
+          {t.satireNote}
+        </small>
       </footer>
     </main>
   );
