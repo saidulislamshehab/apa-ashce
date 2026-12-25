@@ -183,8 +183,8 @@ export class CinematicAudio {
       }
     };
 
-    // Start custom intro voice during the binocular reveal (7.6s+)
-    fire('s1_bg_voice', 7.6, () => {
+    // Start custom intro voice during the binocular reveal (10.4s+)
+    fire('s1_bg_voice', 10.4, () => {
       if (this.settings.muted || this.settings.voiceVolume <= 0.02) return;
       const howl = this.howls.get('intro_bg_voice');
       if (!howl) return;
@@ -200,20 +200,20 @@ export class CinematicAudio {
       }, 1000);
     });
 
-    // Scene 01 (0–3.2s): Morning bird flock cue & subtle cigarette lighter flick
+    // Scene 01 (0–6.0s): Morning bird flock cue & cigarette lighter flick during smoking shot (3.65s)
     fire('s1_birds', 0.4, () => {
       this.playBirdChirp();
     });
-    fire('s1_lighter', 0.85, () => {
+    fire('s1_lighter', 3.65, () => {
       this.playNoise(0.06, 3200, 0.07, 4.5);
       this.playNoise(0.28, 900, 0.03, 1.5);
     });
 
-    // Scene 02 (3.2–7.6s): Dedicated Apa close-up — footsteps, Apa dialogue, comical goat bleat!
-    fire('s2_step1', 3.45, () => this.playManifestOr('intro_footsteps', () => this.playNoise(0.07, 480, 0.06)));
-    fire('s2_step2', 3.9, () => this.playNoise(0.07, 520, 0.06));
-    fire('s2_voice', 4.15, () => this.playManifestOr('intro_apa_look', () => this.playVoiceChirp(580, 740, 0.28), 'voice'));
-    fire('s2_goat', 5.05, () =>
+    // Scene 02 (6.0–10.4s): Dedicated Apa close-up — footsteps, Apa dialogue, comical goat bleat!
+    fire('s2_step1', 6.25, () => this.playManifestOr('intro_footsteps', () => this.playNoise(0.07, 480, 0.06)));
+    fire('s2_step2', 6.7, () => this.playNoise(0.07, 520, 0.06));
+    fire('s2_voice', 6.95, () => this.playManifestOr('intro_apa_look', () => this.playVoiceChirp(580, 740, 0.28), 'voice'));
+    fire('s2_goat', 7.85, () =>
       this.playManifestOr('intro_goat', () => {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
@@ -241,12 +241,12 @@ export class CinematicAudio {
         lfo.stop(now + 0.6);
       })
     );
-    fire('s2_walk', 6.05, () => this.playNoise(0.07, 510, 0.07));
-    fire('s2_walk2', 6.45, () => this.playNoise(0.07, 490, 0.07));
-    fire('s2_walk3', 6.85, () => this.playNoise(0.07, 505, 0.07));
+    fire('s2_walk', 8.85, () => this.playNoise(0.07, 510, 0.07));
+    fire('s2_walk2', 9.25, () => this.playNoise(0.07, 490, 0.07));
+    fire('s2_walk3', 9.65, () => this.playNoise(0.07, 505, 0.07));
 
-    // Scene 03 (7.6–11.8s): Binocular lift & focus servo
-    fire('s3_bino', 7.85, () =>
+    // Scene 03 (10.4–14.6s): Binocular lift & focus servo
+    fire('s3_bino', 10.65, () =>
       this.playManifestOr('intro_binoculars', () => {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
@@ -262,10 +262,10 @@ export class CinematicAudio {
         osc.stop(now + 0.24);
       })
     );
-    fire('s3_focus', 8.95, () => this.playNoise(0.14, 1500, 0.04, 3.0));
+    fire('s3_focus', 11.75, () => this.playNoise(0.14, 1500, 0.04, 3.0));
 
-    // Scene 04 (11.8–18.4s): Mama shock reaction -> Apa dives into SUV -> dramatic escape launch!
-    fire('s3_voice', 11.85, () => {
+    // Scene 04 (14.6–21.2s): Mama shock reaction -> Apa dives into SUV -> dramatic escape launch!
+    fire('s3_voice', 14.65, () => {
       this.playManifestOr('intro_player_whoa', () => this.playVoiceChirp(340, 560, 0.3), 'voice');
       if (!this.ctx) return;
       // Comedic cartoon surprise sting synced with Mama's recoil & "!" pop
@@ -284,7 +284,7 @@ export class CinematicAudio {
         osc.stop(now + 0.32 + idx * 0.025);
       });
     });
-    fire('s4_door', 14.75, () =>
+    fire('s4_door', 17.55, () =>
       this.playManifestOr('intro_door', () => {
         this.playNoise(0.12, 180, 0.18, 0.8);
         if (!this.ctx) return;
@@ -301,7 +301,7 @@ export class CinematicAudio {
         osc.stop(now + 0.16);
       })
     );
-    fire('s4_ignition', 14.95, () =>
+    fire('s4_ignition', 17.75, () =>
       this.playManifestOr('intro_ignition', () => {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
@@ -321,7 +321,7 @@ export class CinematicAudio {
         osc.stop(now + 0.72);
       })
     );
-    fire('s4_horn', 15.25, () =>
+    fire('s4_horn', 18.05, () =>
       this.playManifestOr('intro_horn_funny', () => {
         if (!this.ctx) return;
         // Funny double cartoon horn: HONK-HONK!
@@ -340,19 +340,19 @@ export class CinematicAudio {
         });
       })
     );
-    fire('s4_screech', 15.55, () =>
+    fire('s4_screech', 18.35, () =>
       this.playManifestOr('intro_screech', () => this.playNoise(0.75, 1950, 0.12, 3.8))
     );
-    fire('s4_cig_out', 12.9, () => this.playNoise(0.12, 2600, 0.045, 2.2));
-    fire('s4_shock', 16.3, () =>
+    fire('s4_cig_out', 15.7, () => this.playNoise(0.12, 2600, 0.045, 2.2));
+    fire('s4_shock', 19.1, () =>
       this.playManifestOr('intro_apa_drive', () => {
         this.playVoiceChirp(620, 890, 0.32);
       }, 'voice')
     );
-    fire('s4_player_door', 18.85, () => this.playNoise(0.11, 195, 0.17, 0.9));
+    fire('s4_player_door', 21.65, () => this.playNoise(0.11, 195, 0.17, 0.9));
 
-    // Scene 05 (18.4–24.0s): Player ignition + countdown 3, 2, 1, GO!
-    fire('s5_ignition', 19.1, () => {
+    // Scene 05 (21.2–26.8s): Player ignition + countdown 3, 2, 1, GO!
+    fire('s5_ignition', 21.9, () => {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -383,10 +383,10 @@ export class CinematicAudio {
       osc.start(now);
       osc.stop(now + dur + 0.02);
     };
-    fire('s5_c3', 20.55, () => beep(440, 0.18));
-    fire('s5_c2', 21.45, () => beep(523.25, 0.18));
-    fire('s5_c1', 22.35, () => beep(659.25, 0.2));
-    fire('s5_go', 23.25, () => {
+    fire('s5_c3', 23.35, () => beep(440, 0.18));
+    fire('s5_c2', 24.25, () => beep(523.25, 0.18));
+    fire('s5_c1', 25.15, () => beep(659.25, 0.2));
+    fire('s5_go', 26.05, () => {
       beep(880, 0.36, 0.13);
       beep(1046.5, 0.36, 0.1);
     });

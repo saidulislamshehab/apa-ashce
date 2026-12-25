@@ -44,10 +44,10 @@ export interface TargetDamageResult {
 }
 
 /**
- * Multi-Target Adaptive Getaway AI driven by centralized difficultyConfig:
- * - Easy (hard):      1 APA car  (100 HP) - basic lane changes
- * - Medium (extreme): 2 APA cars (120 HP) - independent lanes, evasion & traffic cover
- * - Hard (nightmare): 3 APA cars (150 HP) - distinct personalities (evasive, lane_changer, erratic)
+ * Single Real APA Target + Multi-Decoy AI driven by centralized difficultyConfig:
+ * - Easy (hard):      1 Real APA (1000 HP) + 1 Decoy
+ * - Medium (extreme): 1 Real APA (2000 HP) + 2 Decoys
+ * - Hard (nightmare): 1 Real APA (3000 HP) + 3 Decoys
  */
 export class GetawayAI {
   private targets: GetawayUnit[] = [];
@@ -70,88 +70,113 @@ export class GetawayAI {
   spawn(startZ: number, extraDecoys = 0, hpOverride?: number): void {
     this.clear();
     const armored = this.mission.number >= 10 || this.mission.secret;
-    const count = this.diffCfg.targetCount;
-    const targetMaxHp = hpOverride ?? this.diffCfg.targetHealth;
+    // ALWAYS spawn EXACTLY 1 real APA target car per mission
+    const realCount = this.diffCfg.realTargetCount;
+    const targetMaxHp = hpOverride ?? this.diffCfg.targetHP;
+    const totalDecoys = this.diffCfg.decoyCount + extraDecoys;
     const lanes = this.mission.lanes;
     const laneW = this.mission.roadWidth / lanes;
 
-    for (let i = 0; i < count; i++) {
-      const personality = TARGET_PERSONALITIES[i % TARGET_PERSONALITIES.length];
-      const visual = this.factory.createGetawayVehicle(false, armored);
+    // Randomize starting lane order so the real APA car isn't always in the same lane!
+    const slotCount = Math.max(realCount + totalDecoys, lanes);
+    const slots = Array.from({ length: slotCount }, (_, idx) => idx);
+    for (let i = slots.length - 1; i > 0; i--) {
+      const j = this.rng.int(0, i);
+      [slots[i], slots[j]] = [slots[j], slots[i]];
+    }
 
-      // Spread starting positions cleanly across distinct lanes and slight Z stagger
-      const laneIdx = count === 1 ? Math.max(0, Math.floor(lanes / 2) - 1) : Math.min(lanes - 1, i % lanes);
-      const startX = THREE.MathUtils.clamp(
-        -this.mission.roadWidth / 2 + laneW * (laneIdx + 0.5),
+    const pickLaneX = (slot: number) =>
+      THREE.MathUtils.clamp(
+        -this.mission.roadWidth / 2 + laneW * ((slot % lanes) + 0.5),
         -this.mission.roadWidth / 2 + 2.2,
         this.mission.roadWidth / 2 - 2.2
       );
-      const zOffset = i * -14; // stagger so player sees all targets ahead without overlap
-      const z = startZ + zOffset;
-      visual.group.position.set(startX, 0, z);
-      this.scene.add(visual.group);
 
+    // 1. Spawn the SINGLE real APA target car (fixed identity for the entire mission)
+    const realSlot = slots[0];
+    const realStartX = pickLaneX(realSlot);
+    const realZ = startZ - (realSlot % 2) * 10;
+    const realVisual = this.factory.createGetawayVehicle(false, armored);
+    realVisual.group.position.set(realStartX, 0, realZ);
+    this.scene.add(realVisual.group);
+
+    const realUnit: GetawayUnit = {
+      id: 'target_real_0',
+      label: 'APA TARGET',
+      isDecoy: false,
+      personality: TARGET_PERSONALITIES[this.diffCfg.key === 'easy' ? 1 : this.diffCfg.key === 'medium' ? 0 : 2],
+      x: realStartX,
+      z: realZ,
+      vx: 0,
+      speed: this.mission.targetBaseSpeed * this.diffCfg.aiSpeedFactor,
+      targetLaneX: realStartX,
+      visual: realVisual,
+      hp: targetMaxHp,
+      maxHp: targetMaxHp,
+      disabled: false,
+      disableTimer: 0,
+      disableSpinDir: 1,
+      hitCooldown: 0,
+      nitroTimer: 0,
+      brakeTimer: 0,
+      decisionTimer: this.rng.range(0.8, 1.8),
+      tauntTimer: 0,
+      smokeTimer: 0,
+    };
+    this.targets.push(realUnit);
+    this.physics.upsertBox(
+      realUnit.id,
+      realUnit.x,
+      realVisual.halfH,
+      realUnit.z,
+      realVisual.halfW,
+      realVisual.halfH,
+      realVisual.halfL
+    );
+
+    // 2. Spawn EXACTLY decoyCount wrong/decoy SUVs with distinct personalities
+    for (let i = 0; i < totalDecoys; i++) {
+      const decVisual = this.factory.createGetawayVehicle(true, armored);
+      const decSlot = slots[i + 1];
+      const dx = pickLaneX(decSlot);
+      const dz = startZ + this.rng.range(-22, 8);
+      decVisual.group.position.set(dx, 0, dz);
+      this.scene.add(decVisual.group);
+
+      const personality = TARGET_PERSONALITIES[(i + 1) % TARGET_PERSONALITIES.length];
       const unit: GetawayUnit = {
-        id: `target_${i}`,
-        label: `APA-${i + 1}`,
-        isDecoy: false,
+        id: `decoy_${i}`,
+        label: `DECOY-${i + 1}`,
+        isDecoy: true,
         personality,
-        x: startX,
-        z,
+        x: dx,
+        z: dz,
         vx: 0,
-        speed: this.mission.targetBaseSpeed * this.diffCfg.aiSpeedFactor,
-        targetLaneX: startX,
-        visual,
-        hp: targetMaxHp,
-        maxHp: targetMaxHp,
+        speed: this.mission.targetBaseSpeed * this.diffCfg.aiSpeedFactor * this.rng.range(0.92, 1.05),
+        targetLaneX: dx,
+        visual: decVisual,
+        hp: 9999,
+        maxHp: 9999,
         disabled: false,
         disableTimer: 0,
         disableSpinDir: i % 2 === 0 ? 1 : -1,
         hitCooldown: 0,
         nitroTimer: 0,
         brakeTimer: 0,
-        decisionTimer: this.rng.range(0.8, 1.8),
-        tauntTimer: 0,
-        smokeTimer: 0,
-      };
-      this.targets.push(unit);
-      this.physics.upsertBox(unit.id, unit.x, visual.halfH, unit.z, visual.halfW, visual.halfH, visual.halfL);
-    }
-
-    // Spawn humorous decoy SUVs
-    const totalDecoys = this.mission.decoyCount + extraDecoys;
-    for (let i = 0; i < totalDecoys; i++) {
-      const decVisual = this.factory.createGetawayVehicle(true, false);
-      const dx = this.rng.range(-this.mission.roadWidth * 0.36, this.mission.roadWidth * 0.36);
-      const dz = startZ + this.rng.range(-36, 16);
-      decVisual.group.position.set(dx, 0, dz);
-      this.scene.add(decVisual.group);
-
-      const unit: GetawayUnit = {
-        id: `decoy_${i}`,
-        label: `DECOY-${i + 1}`,
-        isDecoy: true,
-        personality: 'lane_changer',
-        x: dx,
-        z: dz,
-        vx: 0,
-        speed: this.mission.targetBaseSpeed * this.rng.range(0.88, 1.02),
-        targetLaneX: dx,
-        visual: decVisual,
-        hp: 999,
-        maxHp: 999,
-        disabled: false,
-        disableTimer: 0,
-        disableSpinDir: 1,
-        hitCooldown: 0,
-        nitroTimer: 0,
-        brakeTimer: 0,
-        decisionTimer: this.rng.range(0.8, 2.2),
+        decisionTimer: this.rng.range(0.7, 2.0),
         tauntTimer: 0,
         smokeTimer: 0,
       };
       this.decoys.push(unit);
-      this.physics.upsertBox(unit.id, unit.x, decVisual.halfH, unit.z, decVisual.halfW, decVisual.halfH, decVisual.halfL);
+      this.physics.upsertBox(
+        unit.id,
+        unit.x,
+        decVisual.halfH,
+        unit.z,
+        decVisual.halfW,
+        decVisual.halfH,
+        decVisual.halfL
+      );
     }
   }
 
@@ -253,25 +278,54 @@ export class GetawayAI {
         }
       }
 
-      // 3. Personality-driven player-reactive decisions
+      // 3. Personality-driven player-reactive decisions (for BOTH real APA & decoys)
       if (!laneChosen && u.decisionTimer <= 0) {
         const [minT, maxT] = this.diffCfg.aiDecisionInterval;
+        const aggroScale = u.isDecoy ? 0.65 + this.diffCfg.decoyAggressiveness * 0.55 : 1.0;
         const personalityPace =
           u.personality === 'lane_changer' ? 0.72 : u.personality === 'erratic' ? 0.85 : 1.0;
-        u.decisionTimer = this.rng.range(minT, maxT) * personalityPace;
+        u.decisionTimer = (this.rng.range(minT, maxT) * personalityPace) / aggroScale;
 
         const lanes = this.mission.lanes;
         const laneW = this.mission.roadWidth / lanes;
 
-        if (!u.isDecoy && distAhead > 0 && distAhead < 26) {
-          // React to player closing in!
+        if (u.isDecoy && distAhead > -4 && distAhead < 34) {
+          // Decoy distraction behavior scaled by decoyAggressiveness
+          const distractChance = 0.3 + this.diffCfg.decoyAggressiveness * 0.55;
+          if (this.rng.next() < distractChance) {
+            if (u.personality === 'lane_changer') {
+              // Cut across the player's path to distract
+              const crossOffset = distPlayerX > 0 ? -3.2 : 3.2;
+              u.targetLaneX = THREE.MathUtils.clamp(playerX + crossOffset, -halfRoad, halfRoad);
+            } else if (u.personality === 'erratic') {
+              // Imitate sudden lane swerve & brake/boost
+              const pickLane = this.rng.int(0, lanes - 1);
+              u.targetLaneX = THREE.MathUtils.clamp(
+                -this.mission.roadWidth / 2 + laneW * (pickLane + 0.5),
+                -halfRoad,
+                halfRoad
+              );
+              if (this.rng.next() < this.diffCfg.decoyAggressiveness * 0.4) u.nitroTimer = 1.1;
+            } else {
+              // Imitate APA's evasive drift away from player
+              const evadeDir = distPlayerX >= 0 ? 1 : -1;
+              u.targetLaneX = THREE.MathUtils.clamp(playerX + evadeDir * 5.0, -halfRoad, halfRoad);
+            }
+          } else {
+            const pickLane = this.rng.int(0, lanes - 1);
+            u.targetLaneX = THREE.MathUtils.clamp(
+              -this.mission.roadWidth / 2 + laneW * (pickLane + 0.5),
+              -halfRoad,
+              halfRoad
+            );
+          }
+        } else if (!u.isDecoy && distAhead > 0 && distAhead < 28) {
+          // Real APA reacts to player closing in!
           if (u.personality === 'evasive') {
-            // Actively evade away from the player's horizontal position
             const evadeDir = distPlayerX >= 0 ? 1 : -1;
             u.targetLaneX = THREE.MathUtils.clamp(playerX + evadeDir * (5.8 + this.rng.range(0, 3)), -halfRoad, halfRoad);
             if (this.rng.next() < this.diffCfg.aiNitroChance * 1.25) u.nitroTimer = 1.6;
           } else if (u.personality === 'lane_changer') {
-            // Aggressive lane-switch across the road
             const pickLane = this.rng.int(0, lanes - 1);
             u.targetLaneX = THREE.MathUtils.clamp(
               -this.mission.roadWidth / 2 + laneW * (pickLane + 0.5),
@@ -280,7 +334,6 @@ export class GetawayAI {
             );
             if (this.rng.next() < this.diffCfg.aiNitroChance) u.nitroTimer = 1.3;
           } else {
-            // Erratic: unpredictable sudden acceleration or brake check
             const pickLane = this.rng.int(0, lanes - 1);
             u.targetLaneX = THREE.MathUtils.clamp(
               -this.mission.roadWidth / 2 + laneW * (pickLane + 0.5),
@@ -339,26 +392,25 @@ export class GetawayAI {
 
       for (const w of u.visual.wheels) w.rotation.x -= u.speed * dt * 0.9;
 
-      // Visual clues & decoy detector
+      // Subtle clues only; reveal unmistakable rings ONLY when Decoy Detector is active!
       if (!u.isDecoy) {
         if (u.visual.beaconLight) {
           (u.visual.beaconLight.material as THREE.MeshBasicMaterial).color.setHex(
-            Math.floor(elapsedSec * 6) % 2 === 0 ? 0xf43f5e : 0xfacc15
+            detectorActive ? 0xf43f5e : 0xb45309
           );
         }
         if (u.visual.clueRing) {
           const mat = u.visual.clueRing.material as THREE.MeshBasicMaterial;
-          const hpRatio = u.hp / u.maxHp;
-          mat.color.setHex(hpRatio < 0.35 ? 0xf97316 : 0xf43f5e);
-          mat.opacity = detectorActive ? 0.95 : 0.44 + Math.sin(elapsedSec * 5 + u.x) * 0.14;
-          u.visual.clueRing.scale.setScalar(detectorActive ? 1.18 + Math.sin(elapsedSec * 9) * 0.1 : 1.0);
+          mat.color.setHex(0xf43f5e);
+          mat.opacity = detectorActive ? 0.92 : 0.0;
+          u.visual.clueRing.scale.setScalar(detectorActive ? 1.14 + Math.sin(elapsedSec * 9) * 0.08 : 1.0);
         }
       } else {
         if (u.visual.tauntSign) {
           u.visual.tauntSign.visible = u.tauntTimer > 0 || detectorActive;
         }
         if (u.visual.clueRing) {
-          (u.visual.clueRing.material as THREE.MeshBasicMaterial).opacity = detectorActive ? 0.65 : 0;
+          (u.visual.clueRing.material as THREE.MeshBasicMaterial).opacity = detectorActive ? 0.65 : 0.0;
         }
       }
 
@@ -390,7 +442,7 @@ export class GetawayAI {
       };
     }
 
-    t.hitCooldown = 0.48;
+    t.hitCooldown = 0.55;
     t.hp = Math.max(0, t.hp - amount);
     let justDisabled = false;
 
@@ -452,6 +504,10 @@ export class GetawayAI {
 
   getDecoys(): GetawayUnit[] {
     return this.decoys;
+  }
+
+  getDecoyCount(): number {
+    return this.decoys.length;
   }
 
   clear(): void {

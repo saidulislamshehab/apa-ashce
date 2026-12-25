@@ -114,10 +114,10 @@ export function MobileControls({ mode, onTouch, onHorn, onCalibrate }: Props) {
       <div className="steer-zone" data-mode={mode}>
         {mode === 'touch' && (
           <>
-            <button {...bind('left')} aria-label="বাঁয়ে">
+            <button {...bind('left')} className="steer-btn" aria-label="বাঁয়ে">
               <ChevronLeft />
             </button>
-            <button {...bind('right')} aria-label="ডানে">
+            <button {...bind('right')} className="steer-btn" aria-label="ডানে">
               <ChevronRight />
             </button>
           </>

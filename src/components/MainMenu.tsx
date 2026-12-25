@@ -14,6 +14,7 @@ import {
   Box,
   Image,
   Flag,
+  Gift,
 } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { VEHICLE_MAP } from '../data/vehicles';
@@ -32,7 +33,11 @@ export function MainMenu({ live, toggle }: { live: boolean; toggle: () => void }
     completedMissions,
     endlessBestScore,
     startIntroReplay,
+    coinBalance,
+    setDailyModalOpen,
+    canClaimDailyReward,
   } = useGameStore();
+  const dailyReady = canClaimDailyReward();
   const { bn, t } = useLanguage();
   const vehicle = VEHICLE_MAP[selectedVehicleId];
   const done = CAMPAIGN_MISSIONS.filter((m) => completedMissions[m.id]).length;
@@ -40,11 +45,33 @@ export function MainMenu({ live, toggle }: { live: boolean; toggle: () => void }
   return (
     <main className="menu">
       <header className="menu-top">
-        <div className="profile">
+        <button
+          className="profile"
+          style={{ background: 'none', border: 'none', padding: 0 }}
+          title={bn ? 'খেলোয়াড় প্রোফাইল' : 'Player Profile'}
+          onClick={() => setScreen('profile')}
+        >
           <span className="flag" />
           <strong>{username || 'ঢাকা ড্রিফটার'}</strong>
-        </div>
+        </button>
         <div className="tools">
+          <button
+            className="coin-badge"
+            title={bn ? 'আমার কয়েন' : 'My Gold Coins'}
+            onClick={() => setScreen('garage')}
+          >
+            <span className="coin-icon" aria-hidden="true">৳</span>
+            {bn ? toBnDigits(coinBalance.toLocaleString()) : coinBalance.toLocaleString()}
+          </button>
+          <button
+            style={{ position: 'relative' }}
+            aria-label={bn ? 'দৈনিক পুরস্কার' : 'Daily Reward'}
+            title={bn ? 'দৈনিক পুরস্কার' : 'Daily Reward'}
+            onClick={() => setDailyModalOpen(true)}
+          >
+            <Gift />
+            {dailyReady && <span className="daily-dot" aria-hidden="true" />}
+          </button>
           <button
             aria-label={soundLabel}
             title={soundLabel}

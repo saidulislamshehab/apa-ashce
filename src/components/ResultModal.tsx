@@ -81,9 +81,57 @@ export function ResultModal() {
             </strong>
             <p>
               {r.timeSec.toFixed(2)}s · {r.distanceM.toLocaleString()} m
-              {r.targetsTotal !== undefined &&
-                ` · ${bn ? 'থামানো গাড়ি' : 'Disabled'}: ${r.targetsDisabled ?? 0}/${r.targetsTotal}`}
+              {` · ${bn ? 'আঘাত' : 'APA Hits'}: ${r.targetHits} · ${bn ? 'ডিকয়' : 'Decoys'}: ${r.decoyHits}`}
             </p>
+            {r.coinReward && r.won && (
+              <div className="coin-breakdown" style={{ width: '100%', textAlign: 'left' }}>
+                <div className="pair">
+                  <span>{bn ? 'বেস পুরস্কার' : 'Base Reward'}</span>
+                  <b>+{r.coinReward.base}</b>
+                </div>
+                {r.coinReward.firstTime > 0 && (
+                  <div className="pair">
+                    <span>{bn ? 'প্রথমবার সম্পন্ন বোনাস' : 'First-Time Bonus'}</span>
+                    <b>+{r.coinReward.firstTime}</b>
+                  </div>
+                )}
+                {r.coinReward.noDecoy > 0 && (
+                  <div className="pair">
+                    <span>{bn ? 'ডিকয় না মারার বোনাস' : 'No-Decoy Bonus'}</span>
+                    <b>+{r.coinReward.noDecoy}</b>
+                  </div>
+                )}
+                {r.coinReward.accuracy > 0 && (
+                  <div className="pair">
+                    <span>{bn ? 'নির্ভুল ড্রাইভিং বোনাস' : 'Accuracy Bonus'}</span>
+                    <b>+{r.coinReward.accuracy}</b>
+                  </div>
+                )}
+                {r.coinReward.notDisabled > 0 && (
+                  <div className="pair">
+                    <span>{bn ? 'গাড়ি অক্ষত বোনাস' : 'Durability Bonus'}</span>
+                    <b>+{r.coinReward.notDisabled}</b>
+                  </div>
+                )}
+                {r.coinReward.roadCoins > 0 && (
+                  <div className="pair">
+                    <span>{bn ? 'রাস্তার কয়েন' : 'Road Coins'}</span>
+                    <b>+{r.coinReward.roadCoins}</b>
+                  </div>
+                )}
+                <div className="pair coin-total">
+                  <span>
+                    <span className="coin-icon" aria-hidden="true" style={{ marginRight: 6 }}>৳</span>
+                    {bn ? 'মোট অর্জন' : 'Total Earned'}
+                  </span>
+                  <b>+{r.coinReward.total} COINS</b>
+                </div>
+                <div className="pair" style={{ fontSize: 12, opacity: 0.8 }}>
+                  <span>{bn ? 'আগের ব্যালেন্স' : 'Previous'}: {r.coinReward.previousBalance.toLocaleString()}</span>
+                  <span>{bn ? 'নতুন ব্যালেন্স' : 'New Balance'}: <b>{r.coinReward.newBalance.toLocaleString()}</b></span>
+                </div>
+              </div>
+            )}
             {r.isPersonalBest && <b>{bn ? 'নতুন রেকর্ড' : 'New personal best'}</b>}
             <small>
               {bn ? 'আগের সেরা' : 'Previous best'} · {r.previousBest?.toLocaleString() ?? '—'}

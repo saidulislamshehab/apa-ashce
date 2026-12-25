@@ -308,47 +308,49 @@ export class VehicleFactory {
 
     addLights(group, 1.12, 2.35, 0.88, headlights, true);
 
-    // Real getaway subtle visual clue: golden roof antenna & pulsing red-gold VIP beacon
+    // Subtle visual differences so decoys genuinely confuse the player:
+    // No giant "TARGET VIP" banner or bright glowing ring during normal play.
     let beaconLight: THREE.Mesh | undefined;
     let clueRing: THREE.Mesh | undefined;
     let tauntSign: THREE.Mesh | undefined;
 
     if (!isDecoy) {
+      // Subtle roof antenna with a tiny muted amber tip (observable up close)
       const antenna = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.03, 0.03, 1.25, 6),
+        new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6),
         trimMat
       );
-      antenna.position.set(0.6, 2.65, 1.1);
+      antenna.position.set(0.62, 2.38, 1.12);
       const tip = new THREE.Mesh(
-        new THREE.SphereGeometry(0.14, 10, 10),
-        new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+        new THREE.SphereGeometry(0.055, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xb45309 })
       );
-      tip.position.set(0.6, 3.3, 1.1);
+      tip.position.set(0.62, 2.74, 1.12);
       beaconLight = tip;
       group.add(antenna, tip);
 
-      // Subtle glowing target ring (brightened when Decoy Detector is active)
+      // Ring stays HIDDEN unless the Decoy Detector power-up is active
       clueRing = new THREE.Mesh(
         new THREE.RingGeometry(2.55, 2.98, 28).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({
           color: 0xf43f5e,
           transparent: true,
-          opacity: 0.48,
+          opacity: 0.0,
           side: THREE.DoubleSide,
         })
       );
       clueRing.position.y = 0.08;
       group.add(clueRing);
-
-      const labelTex = this.assets.getSignTexture('TARGET VIP', '#7f1d1d', '#fef08a', '#f43f5e');
-      const label = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.2, 0.68),
-        new THREE.MeshBasicMaterial({ map: labelTex, side: THREE.DoubleSide })
-      );
-      label.position.set(0, 2.62, 0.4);
-      group.add(label);
     } else {
-      // Decoy taunt board (hidden until player rams decoy or scans)
+      // Matching thin roof antenna stub without amber tip for subtle confusion
+      const antenna = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, 0.42, 6),
+        suvMat
+      );
+      antenna.position.set(-0.6, 2.24, 1.1);
+      group.add(antenna);
+
+      // Decoy taunt board (hidden until player rams decoy or activates detector)
       const tauntTex = this.assets.getSignTexture('ভুল গাড়ি ধরছেন ভাই!', '#991b1b', '#ffffff', '#facc15');
       tauntSign = new THREE.Mesh(
         new THREE.PlaneGeometry(3.4, 1.05),

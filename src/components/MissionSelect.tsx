@@ -118,66 +118,107 @@ export function MissionSelect() {
             display: 'grid',
             placeItems: 'center',
             padding: '1rem',
-            background: 'rgba(4, 10, 8, 0.78)',
-            backdropFilter: 'blur(4px)',
+            background: 'rgba(8, 7, 6, 0.58)',
+            WebkitBackdropFilter: 'blur(14px) saturate(135%)',
+            backdropFilter: 'blur(14px) saturate(135%)',
           }}
         >
           <div
             style={{
-              width: 'min(92vw, 420px)',
-              background: 'linear-gradient(180deg, #0d1d16 0%, #07100c 100%)',
-              border: '2px solid #ffc235',
-              borderRadius: '12px',
-              padding: '1.25rem',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7)',
-              color: '#f8fafc',
+              width: 'min(92vw, 460px)',
+              background: 'linear-gradient(160deg, rgba(30, 28, 26, 0.82) 0%, rgba(14, 13, 12, 0.88) 100%)',
+              WebkitBackdropFilter: 'blur(26px) saturate(170%)',
+              backdropFilter: 'blur(26px) saturate(170%)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              borderTop: '3px solid var(--gold)',
+              borderRadius: '0',
+              padding: '1.35rem',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 24px 64px rgba(0, 0, 0, 0.6)',
+              color: '#f8faf9',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#ffc235' }}>কঠিনতা বেছে নিন</h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255, 255, 255, 0.14)' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.35rem', color: '#f8faf9', letterSpacing: '0.02em' }}>
+                  {bn ? 'কঠিনতা বেছে নিন' : 'Select Difficulty'}
+                </h3>
+                <small style={{ color: 'var(--muted)' }}>
+                  {bn ? `মিশন ${toBnDigits(current.number)}: ${current.titleBn}` : `Mission ${current.number}: ${current.titleEn}`}
+                </small>
+              </div>
               <button
                 type="button"
                 className="btn"
-                aria-label="মূল মেনুতে ফিরুন"
-                onClick={() => {
-                  setShowDifficultyPopup(false);
-                  s.setScreen('menu');
-                }}
-                style={{ padding: '0.35rem 0.55rem' }}
+                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
+                onClick={() => setShowDifficultyPopup(false)}
+                style={{ minWidth: 40, minHeight: 40, padding: 0, borderRadius: '3px' }}
               >
                 <X size={18} />
               </button>
             </div>
-            <div style={{ display: 'grid', gap: '0.65rem' }}>
-              {DIFFICULTY_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    s.setSelectedDifficulty(opt.id);
-                    setShowDifficultyPopup(false);
-                    s.startGame('campaign', current.id, opt.id);
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    width: '100%',
-                    padding: '0.85rem 1rem',
-                    border: level === opt.id ? '2px solid #ffc235' : '1px solid rgba(255, 194, 53, 0.35)',
-                    background: level === opt.id ? 'rgba(255, 194, 53, 0.16)' : 'rgba(15, 32, 24, 0.85)',
-                    borderRadius: '8px',
-                    textAlign: 'left',
-                  }}
-                >
-                  <span style={{ fontSize: '1.08rem', fontWeight: 700, color: '#ffc235' }}>{opt.label}</span>
-                  <span style={{ fontSize: '0.86rem', color: '#cbd5e1' }}>{opt.desc}</span>
-                </button>
-              ))}
-            </div>
-            <div style={{ marginTop: '0.9rem', fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>
-              মিশন {toBnDigits(current.number)}: {current.titleBn}
+            <div style={{ display: 'grid', gap: '0.6rem' }}>
+              {DIFFICULTY_OPTIONS.map((opt) => {
+                const selected = level === opt.id;
+                const coinReward = opt.id === 'hard' ? 100 : opt.id === 'extreme' ? 200 : 350;
+                const accent =
+                  opt.id === 'hard'
+                    ? '#52e2ae'
+                    : opt.id === 'extreme'
+                      ? '#ffc029'
+                      : '#ff6960';
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      s.setSelectedDifficulty(opt.id);
+                      setShowDifficultyPopup(false);
+                      s.startGame('campaign', current.id, opt.id);
+                    }}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr auto',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      width: '100%',
+                      padding: '0.85rem 1rem',
+                      border: selected
+                        ? '1px solid rgba(255, 255, 255, 0.45)'
+                        : '1px solid rgba(255, 255, 255, 0.16)',
+                      borderLeft: `3px solid ${accent}`,
+                      background: selected
+                        ? 'rgba(255, 255, 255, 0.14)'
+                        : 'rgba(255, 255, 255, 0.05)',
+                      borderRadius: '3px',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div style={{ display: 'grid', gap: 2 }}>
+                      <span style={{ fontSize: '1.12rem', fontWeight: 700, color: selected ? '#fff' : '#f1f1f1' }}>
+                        {opt.label}
+                      </span>
+                      <span style={{ fontSize: '0.82rem', color: 'var(--muted)', fontWeight: 500 }}>
+                        {opt.desc}
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        fontSize: '0.85rem',
+                        fontWeight: 700,
+                        color: '#ffe285',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <span className="coin-icon" aria-hidden="true" style={{ width: '1.25em', height: '1.25em' }}>৳</span>
+                      +{bn ? toBnDigits(coinReward) : coinReward}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

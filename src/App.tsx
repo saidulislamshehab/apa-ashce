@@ -12,6 +12,8 @@ import { SettingsModal } from './components/SettingsModal';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { PauseModal } from './components/PauseModal';
 import { ResultModal } from './components/ResultModal';
+import { DailyRewardModal } from './components/DailyRewardModal';
+import { ProfileModal } from './components/ProfileModal';
 
 import { Recovery, RendererBoundary } from './components/Renderer';
 import { lobbyMusic } from './game/systems/LobbyMusicManager';
@@ -93,6 +95,8 @@ export default function App() {
           {screen === 'howToPlay' && <HowToPlayModal />}
           {screen === 'paused' && <PauseModal />}
           {screen === 'result' && <ResultModal />}
+          {screen === 'profile' && <ProfileModal />}
+          <DailyRewardModal />
         </>
       )}
     </div>

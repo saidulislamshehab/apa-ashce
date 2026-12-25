@@ -51,24 +51,24 @@ export function HudOverlay({ onPause, deckRef, children }: {
                 {t.checkpoint} {toBnDigits(h.checkpoint)}/{toBnDigits(h.totalCheckpoints)}
               </small>
             </div>
+            <div className="coin-hud">
+              <span className="coin-icon" aria-hidden="true">৳</span>
+              <b>+{bn ? toBnDigits(h.pendingCoins) : h.pendingCoins}</b>
+            </div>
           </section>
           <section className="target">
             <div>
               <Crosshair />
               <span>
-                {t.target} ({bn ? `${toBnDigits(h.targetsRemaining)}/${toBnDigits(h.targetsTotal)}` : `${h.targetsRemaining}/${h.targetsTotal}`})
+                {bn ? 'আপা টার্গেট' : 'APA TARGET'}: {bn ? `${toBnDigits(h.targetHp)} / ${toBnDigits(h.targetMaxHp)}` : `${h.targetHp} / ${h.targetMaxHp}`} HP
               </span>
               <small className="diff-tag">{t[h.difficulty]}</small>
               <b>{toBnDigits(h.targetDistanceM)} মি.</b>
             </div>
-            <div className="target-list">
-              {h.targets.map((tgt, idx) => (
-                <div key={tgt.id} className={'target-row' + (tgt.disabled ? ' disabled' : '')}>
-                  <span>{bn ? `আপা-${toBnDigits(idx + 1)}` : tgt.label}</span>
-                  <Meter value={tgt.maxHp > 0 ? tgt.hp / tgt.maxHp : 0} />
-                  <em>{tgt.disabled ? '✓' : `${Math.round(tgt.hp)}`}</em>
-                </div>
-              ))}
+            <Meter value={h.targetMaxHp > 0 ? h.targetHp / h.targetMaxHp : 0} />
+            <div style={{ marginTop: 4, fontSize: '0.78em', opacity: 0.9, justifyContent: 'space-between' }}>
+              <span>{bn ? `ডিকয়: ${toBnDigits(h.decoyCount)}` : `DECOYS: ${h.decoyCount}`}</span>
+              <span>{bn ? `আঘাত: ${toBnDigits(h.targetHits)}` : `HITS: ${h.targetHits}`}</span>
             </div>
           </section>
           <div className="right-top">
@@ -89,6 +89,11 @@ export function HudOverlay({ onPause, deckRef, children }: {
         {(alert || h.hitFlash > 0) && (
           <div className="notice" key={alert || 'hit'}>
             {h.hitFlash > 0 ? (bn ? 'আঘাত!' : 'Target hit!') : alert}
+          </div>
+        )}
+        {h.coinPickupFlash > 0 && (
+          <div className="coin-float" style={{ opacity: h.coinPickupFlash }}>
+            +{bn ? toBnDigits(5) : 5}
           </div>
         )}
       </div>

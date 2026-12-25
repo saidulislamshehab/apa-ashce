@@ -112,7 +112,12 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
         style={{
           position: 'absolute',
           inset: 0,
-          filter: frame.binocularBlurPx > 0.1 ? `blur(${frame.binocularBlurPx.toFixed(1)}px)` : 'none',
+          filter:
+            frame.binocularOpacity > 0.05
+              ? `${frame.binocularBlurPx > 0.1 ? `blur(${frame.binocularBlurPx.toFixed(1)}px) ` : ''}contrast(1.08) saturate(1.08)`
+              : frame.binocularBlurPx > 0.1
+                ? `blur(${frame.binocularBlurPx.toFixed(1)}px)`
+                : 'none',
           transition: 'filter 0.08s linear',
         }}
       />
@@ -129,7 +134,7 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
         }}
       />
 
-      {/* Binocular POV Overlay (Scene 03) */}
+      {/* Realistic Binocular Optical POV Overlay (Scene 03) */}
       {frame.binocularOpacity > 0.02 && (
         <div
           style={{
@@ -149,50 +154,90 @@ export function IntroCutscene({ fail }: { fail: (error: unknown) => void }) {
             style={{ width: '100%', height: '100%' }}
           >
             <defs>
+              {/* Softly feathered twin-barrel aperture */}
+              <filter id="bino-soft" x="-10%" y="-10%" width="120%" height="120%">
+                <feGaussianBlur stdDeviation="8" />
+              </filter>
               <mask id="bino-mask">
                 <rect width="1000" height="562" fill="white" />
-                <circle cx="365" cy="281" r="198" fill="black" />
-                <circle cx="635" cy="281" r="198" fill="black" />
+                <g filter="url(#bino-soft)">
+                  <circle cx="378" cy="281" r="244" fill="black" />
+                  <circle cx="622" cy="281" r="244" fill="black" />
+                </g>
               </mask>
-              <radialGradient id="lens-vignette" cx="50%" cy="50%" r="50%">
-                <stop offset="72%" stopColor="rgba(0,0,0,0)" />
-                <stop offset="100%" stopColor="rgba(0,0,0,0.78)" />
+              {/* Inner lens chromatic falloff & rubber barrel depth */}
+              <radialGradient id="lens-vig-l" cx="50%" cy="50%" r="50%">
+                <stop offset="62%" stopColor="rgba(0,0,0,0)" />
+                <stop offset="84%" stopColor="rgba(0,0,0,0.28)" />
+                <stop offset="96%" stopColor="rgba(0,0,0,0.78)" />
+                <stop offset="100%" stopColor="rgba(0,0,0,0.96)" />
               </radialGradient>
+              <radialGradient id="lens-vig-r" cx="50%" cy="50%" r="50%">
+                <stop offset="62%" stopColor="rgba(0,0,0,0)" />
+                <stop offset="84%" stopColor="rgba(0,0,0,0.28)" />
+                <stop offset="96%" stopColor="rgba(0,0,0,0.78)" />
+                <stop offset="100%" stopColor="rgba(0,0,0,0.96)" />
+              </radialGradient>
+              {/* Faint anti-reflective coating tint on outer rim */}
+              <radialGradient id="lens-glare-l" cx="30%" cy="22%" r="60%">
+                <stop offset="0%" stopColor="rgba(255,244,214,0.14)" />
+                <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
+                <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+              </radialGradient>
+              <radialGradient id="lens-glare-r" cx="72%" cy="22%" r="60%">
+                <stop offset="0%" stopColor="rgba(255,244,214,0.11)" />
+                <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
+                <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+              </radialGradient>
+              <clipPath id="bino-clip">
+                <circle cx="378" cy="281" r="244" />
+                <circle cx="622" cy="281" r="244" />
+              </clipPath>
             </defs>
-            <rect width="1000" height="562" fill="rgba(2, 6, 12, 0.96)" mask="url(#bino-mask)" />
-            <circle
-              cx="365"
-              cy="281"
-              r="198"
-              fill="url(#lens-vignette)"
-              stroke="rgba(148,163,184,0.45)"
-              strokeWidth="4"
-            />
-            <circle
-              cx="635"
-              cy="281"
-              r="198"
-              fill="url(#lens-vignette)"
-              stroke="rgba(148,163,184,0.45)"
-              strokeWidth="4"
-            />
-            {/* Crosshair reticle */}
-            <g stroke="rgba(134, 239, 172, 0.65)" strokeWidth="1.6">
-              <line x1="468" y1="281" x2="532" y2="281" />
-              <line x1="500" y1="248" x2="500" y2="314" />
-              <line x1="330" y1="281" x2="400" y2="281" strokeOpacity="0.4" />
-              <line x1="600" y1="281" x2="670" y2="281" strokeOpacity="0.4" />
+
+            {/* Outer dark rubber housing (pure neutral black, zero navy blue) */}
+            <rect width="1000" height="562" fill="#040404" mask="url(#bino-mask)" />
+
+            {/* Lens vignette & subtle optical glass sheen inside apertures */}
+            <g clipPath="url(#bino-clip)">
+              <circle cx="378" cy="281" r="244" fill="url(#lens-vig-l)" />
+              <circle cx="622" cy="281" r="244" fill="url(#lens-vig-r)" />
+              <circle cx="378" cy="281" r="244" fill="url(#lens-glare-l)" />
+              <circle cx="622" cy="281" r="244" fill="url(#lens-glare-r)" />
+              {/* Subtle curved specular highlights */}
+              <path
+                d="M 218 165 A 208 208 0 0 1 345 78"
+                fill="none"
+                stroke="rgba(255,250,235,0.14)"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 782 165 A 208 208 0 0 0 655 78"
+                fill="none"
+                stroke="rgba(255,250,235,0.12)"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
             </g>
+
+            {/* Soft dark inner optical ring edge */}
+            <circle cx="378" cy="281" r="244" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
+            <circle cx="622" cy="281" r="244" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
           </svg>
           <div
             style={{
               position: 'absolute',
-              top: '15%',
+              bottom: '16%',
               fontFamily: 'Space Grotesk, monospace',
               fontSize: '0.78rem',
-              letterSpacing: '0.16em',
-              color: '#86efac',
-              textShadow: '0 2px 8px rgba(0,0,0,0.8)',
+              letterSpacing: '0.14em',
+              color: 'rgba(255, 244, 214, 0.9)',
+              background: 'rgba(10, 8, 6, 0.45)',
+              padding: '3px 10px',
+              borderRadius: 3,
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              textShadow: '0 1px 4px rgba(0,0,0,0.85)',
               fontWeight: 700,
             }}
           >

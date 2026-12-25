@@ -7,6 +7,7 @@ import { globalRateLimit } from './middleware/rateLimit.js';
 import { healthRouter } from './routes/health.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
 import { profileRouter } from './routes/profile.js';
+import { economyRouter } from './routes/economy.js';
 
 async function bootstrap(): Promise<void> {
   await connectDatabase();
@@ -25,6 +26,7 @@ async function bootstrap(): Promise<void> {
   app.use('/api/health', healthRouter);
   app.use('/api/leaderboard', leaderboardRouter);
   app.use('/api/profile', profileRouter);
+  app.use('/api/economy', economyRouter);
 
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error('[API Error]', err);

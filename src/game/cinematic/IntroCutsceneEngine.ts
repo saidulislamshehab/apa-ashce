@@ -9,7 +9,7 @@ import { createApa3DCharacter, type Apa3DRig } from '../entities/Apa3DFactory';
 import { createMama3DCharacter, type Mama3DRig } from '../entities/Mama3DFactory';
 import { CinematicAudio } from './CinematicAudio';
 
-export const INTRO_DURATION_SEC = 24.0;
+export const INTRO_DURATION_SEC = 26.8;
 
 export interface CutsceneFrameState {
   timeSec: number;
@@ -56,12 +56,13 @@ function lerpVec3(out: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, t: num
 }
 
 /**
- * Real-time 3D 24-second cinematic introduction directed in 5 scenes:
- * 0.0-3.2s:  Scene 01 - Mysterious Return (golden-hour December border morning, Mama lights cig)
- * 3.2-7.6s:  Scene 02 - Apa Arrives (dedicated close-up: nervous glances, glasses slip, goat jump, waddle)
- * 7.6-11.8s: Scene 03 - The Player Notices (binoculars raise -> crisp zoomed POV on Apa beside SUV)
- * 11.8-18.4s:Scene 04 - The Escape Begins (Mama shock -> Apa dives into SUV -> dramatic fleeing chase shot)
- * 18.4-24.0s:Scene 05 - Transition to Gameplay (ignition, sweep behind player car, 3-2-1-GO!)
+ * Real-time 3D 26.8-second cinematic introduction directed in 5 scenes:
+ * 0.0-2.8s:  Scene 01a - Sweeping wide crane shot from far behind looking down the highway
+ * 2.8-6.0s:  Scene 01b - Mama leaning casually by his parked car, lighting & smoking a cigarette
+ * 6.0-10.4s: Scene 02  - Apa Arrives (dedicated close-up: nervous glances, glasses slip, goat jump, waddle)
+ * 10.4-14.6s:Scene 03  - The Player Notices (binoculars raise -> realistic zoomed POV on Apa beside SUV)
+ * 14.6-21.2s:Scene 04  - The Escape Begins (Mama shock -> Apa dives into SUV -> dramatic fleeing chase shot)
+ * 21.2-26.8s:Scene 05  - Transition to Gameplay (ignition, sweep behind player car, 3-2-1-GO!)
  */
 export class IntroCutsceneEngine {
   private renderer!: THREE.WebGLRenderer;
@@ -545,10 +546,10 @@ export class IntroCutsceneEngine {
       b.rightWing.rotation.z = -flap;
     }
 
-    // Goat animation: hops and perks up when bleating at 5.05s!
-    const goatJump = t >= 4.95 && t <= 5.65 ? Math.sin(((t - 4.95) / 0.7) * Math.PI) * 0.62 : 0;
+    // Goat animation: hops and perks up when bleating at 7.85s!
+    const goatJump = t >= 7.75 && t <= 8.45 ? Math.sin(((t - 7.75) / 0.7) * Math.PI) * 0.62 : 0;
     this.goat.position.y = goatJump;
-    this.goat.rotation.y = Math.PI * 0.45 + (t > 4.9 && t < 5.95 ? Math.sin(t * 12) * 0.16 : 0);
+    this.goat.rotation.y = Math.PI * 0.45 + (t > 7.7 && t < 8.75 ? Math.sin(t * 12) * 0.16 : 0);
     void dt;
   }
 
@@ -562,7 +563,7 @@ export class IntroCutsceneEngine {
     this.apa.leftPupil.position.x = -0.12;
     this.apa.rightPupil.position.x = 0.12;
 
-    if (t < 3.2) {
+    if (t < 6.0) {
       // Scene 01: Subtle grumpy breathing idle & nervous glance behind the getaway car
       this.apa.root.visible = true;
       this.apa.root.position.set(-2.6, 0, -21.0);
@@ -573,9 +574,9 @@ export class IntroCutsceneEngine {
       this.apa.rightPupil.position.x = 0.12 + Math.sin(t * 3.1) * 0.035;
       this.apa.walkingStick.rotation.x = Math.max(0, Math.sin(t * 4.5)) * 0.14;
       this.apa.exclaim.visible = false;
-    } else if (t < 7.6) {
-      // Scene 02 (3.2-7.6s): Dedicated Apa screen time! Nervous look L/R -> glasses slip -> goat jumpscare -> waddle with stick to SUV
-      const st = t - 3.2;
+    } else if (t < 10.4) {
+      // Scene 02 (6.0-10.4s): Dedicated Apa screen time! Nervous look L/R -> glasses slip -> goat jumpscare -> waddle with stick to SUV
+      const st = t - 6.0;
       if (st < 1.8) {
         this.apa.root.visible = true;
         this.apa.head.rotation.y = Math.sin(st * 4.6) * 0.56;
@@ -616,12 +617,12 @@ export class IntroCutsceneEngine {
         this.apa.walkingStick.rotation.x = -step * 0.34;
       }
 
-      // Comical glasses slip down nose at 4.15s and snap back at 6.1s
-      const slip = smoothstep(4.15, 4.55, t) * (1 - smoothstep(5.9, 6.25, t));
+      // Comical glasses slip down nose at 6.95s and snap back at 8.9s
+      const slip = smoothstep(6.95, 7.35, t) * (1 - smoothstep(8.7, 9.05, t));
       this.apa.glasses.position.y = 0.055 - slip * 0.125;
       this.apa.glasses.rotation.x = slip * 0.34;
-    } else if (t < 13.75) {
-      // Scene 03 (7.6-11.8s) + early Scene 04: Apa fully visible BESIDE her black SUV, glances & panics!
+    } else if (t < 16.55) {
+      // Scene 03 (10.4-14.6s) + early Scene 04: Apa fully visible BESIDE her black SUV, glances & panics!
       this.apa.root.visible = true;
       this.apa.root.position.set(-0.55, 0, -27.2);
       this.apa.root.rotation.y = 0;
@@ -633,7 +634,7 @@ export class IntroCutsceneEngine {
       this.apa.head.rotation.y = Math.sin(t * 2.6) * 0.38;
       this.apa.leftPupil.position.x = -0.12 + Math.sin(t * 2.6) * 0.04;
       this.apa.rightPupil.position.x = 0.12 + Math.sin(t * 2.6) * 0.04;
-      const shocked = t > 10.6;
+      const shocked = t > 13.4;
       this.apa.exclaim.visible = shocked;
       if (shocked) {
         this.apa.leftBrow.position.y = 0.24;
@@ -643,9 +644,9 @@ export class IntroCutsceneEngine {
         this.apa.body.position.y = 0;
       }
     } else {
-      // Scene 04 (13.75-14.85s): Apa frantically waddles & hops into getaway SUV right on camera!
-      if (t < 14.85) {
-        const k = smoothstep(13.75, 14.85, t);
+      // Scene 04 (16.55-17.65s): Apa frantically waddles & hops into getaway SUV right on camera!
+      if (t < 17.65) {
+        const k = smoothstep(16.55, 17.65, t);
         const step = Math.sin(t * 18);
         this.apa.root.visible = k < 0.92;
         this.apa.root.position.x = THREE.MathUtils.lerp(-0.55, -2.55, k);
@@ -662,16 +663,16 @@ export class IntroCutsceneEngine {
     }
 
     // ---- GETAWAY SUV ANIMATION ----
-    const tailOpacity = t < 14.6 ? 0.35 : t < 15.5 ? 0.85 : 0.72 + Math.sin(t * 24) * 0.18;
+    const tailOpacity = t < 17.4 ? 0.35 : t < 18.3 ? 0.85 : 0.72 + Math.sin(t * 24) * 0.18;
     if (this.getawayGlowL && this.getawayGlowR) {
       (this.getawayGlowL.material as THREE.MeshBasicMaterial).opacity = tailOpacity;
       (this.getawayGlowR.material as THREE.MeshBasicMaterial).opacity = tailOpacity;
     }
 
-    if (t < 14.65) {
+    if (t < 17.45) {
       // Idling softly beside checkpoint
       this.getawayCar.group.position.set(-2.6, Math.sin(t * 28) * 0.015, -29.5);
-    } else if (t < 15.45) {
+    } else if (t < 18.25) {
       // Engine rev & dramatic shake before launch!
       this.getawayCar.group.position.set(
         -2.6 + (Math.random() - 0.5) * 0.06,
@@ -679,8 +680,8 @@ export class IntroCutsceneEngine {
         -29.5
       );
     } else {
-      // Dramatic fleeing acceleration down the border highway (15.45-24.0s)
-      const lt = t - 15.45;
+      // Dramatic fleeing acceleration down the border highway (18.25-26.8s)
+      const lt = t - 18.25;
       const z = -29.5 - (lt * 9.5 + lt * lt * 3.1);
       const sway = Math.sin(lt * 3.2) * 0.65 * clamp01(lt / 2.2);
       this.getawayCar.group.position.set(-2.6 + sway, Math.sin(t * 42) * 0.025, z);
@@ -701,10 +702,10 @@ export class IntroCutsceneEngine {
       }
     }
 
-    // ---- MAMA 5-SHOT CHOREOGRAPHY ----
-    const lightingCig = t >= 0.85 && t <= 1.85;
-    const cigLit = t >= 1.15 && t < 13.15;
-    this.playerChar.cigarette.visible = t < 13.15;
+    // ---- MAMA 5-SHOT CHOREOGRAPHY (smoking shot restored at 2.8-6.0s!) ----
+    const lightingCig = t >= 3.65 && t <= 4.65;
+    const cigLit = t >= 3.95 && t < 15.95;
+    this.playerChar.cigarette.visible = t < 15.95;
     this.playerChar.lighterSpark.visible = lightingCig;
     if (lightingCig) {
       const f = 0.7 + Math.sin(t * 48) * 0.3;
@@ -739,9 +740,9 @@ export class IntroCutsceneEngine {
     this.playerChar.exclaim.visible = false;
     this.playerChar.binoculars.visible = false;
 
-    if (t < 18.6) {
+    if (t < 21.4) {
       this.playerChar.root.visible = true;
-      const leanAmount = t < 7.8 ? 1 : 1 - smoothstep(7.8, 8.4, t);
+      const leanAmount = t < 10.6 ? 1 : 1 - smoothstep(10.6, 11.2, t);
       this.playerChar.root.position.set(
         THREE.MathUtils.lerp(0.65, 0.88, leanAmount),
         0,
@@ -764,42 +765,42 @@ export class IntroCutsceneEngine {
         this.playerChar.binoculars.position.set(0, 1.5 + this.tmpHandVec.y + 0.03, this.tmpHandVec.z + 0.05);
       };
 
-      if (t < 3.2) {
-        const lightRaise = smoothstep(0.6, 1.0, t) * (1 - smoothstep(1.75, 2.25, t));
+      if (t < 6.0) {
+        const lightRaise = smoothstep(3.4, 3.8, t) * (1 - smoothstep(4.55, 5.05, t));
         this.playerChar.rightArm.rotation.x = -lightRaise * 1.98;
         this.playerChar.rightArm.rotation.z = -lightRaise * 0.42;
         this.playerChar.leftArm.rotation.z = -0.06 * leanAmount;
         this.playerChar.head.rotation.y = Math.sin(t * 1.4) * 0.14;
-      } else if (t < 7.6) {
-        const curious = smoothstep(3.2, 4.0, t);
+      } else if (t < 10.4) {
+        const curious = smoothstep(6.0, 6.8, t);
         this.playerChar.head.rotation.z = curious * 0.14;
         this.playerChar.head.rotation.y = curious * -0.12;
         this.playerChar.leftBrow.position.y = 0.14 + curious * 0.04;
         this.playerChar.rightBrow.position.y = 0.14 + curious * 0.015;
-      } else if (t < 11.8) {
-        const raise = smoothstep(7.6, 8.35, t);
+      } else if (t < 14.6) {
+        const raise = smoothstep(10.4, 11.15, t);
         applyBinocularGrip(raise);
       } else {
-        const lower = 1 - smoothstep(11.8, 12.4, t);
+        const lower = 1 - smoothstep(14.6, 15.2, t);
         applyBinocularGrip(lower);
 
-        const shock = smoothstep(11.8, 12.1, t) * (1 - smoothstep(13.2, 13.6, t));
+        const shock = smoothstep(14.6, 14.9, t) * (1 - smoothstep(16.0, 16.4, t));
         this.playerChar.leftBrow.position.y = 0.14 + shock * 0.09;
         this.playerChar.rightBrow.position.y = 0.14 + shock * 0.09;
         this.playerChar.exclaim.visible = shock > 0.2;
 
-        if (t >= 11.85 && t < 12.35) {
-          this.playerChar.head.rotation.x = -Math.sin(((t - 11.85) / 0.5) * Math.PI) * 0.18;
+        if (t >= 14.65 && t < 15.15) {
+          this.playerChar.head.rotation.x = -Math.sin(((t - 14.65) / 0.5) * Math.PI) * 0.18;
         }
-        if (t >= 12.75 && t < 13.3) {
-          const flick = Math.sin(((t - 12.75) / 0.55) * Math.PI);
+        if (t >= 15.55 && t < 16.1) {
+          const flick = Math.sin(((t - 15.55) / 0.55) * Math.PI);
           this.playerChar.rightArm.rotation.x = -1.92 * flick;
           this.playerChar.rightArm.rotation.z = -0.38 * flick;
         }
       }
-    } else if (t < 19.3) {
+    } else if (t < 22.1) {
       // Scene 05a: Quickly hop into player's vehicle
-      const k = smoothstep(18.6, 19.3, t);
+      const k = smoothstep(21.4, 22.1, t);
       this.playerChar.root.position.x = THREE.MathUtils.lerp(0.65, 1.95, k);
       this.playerChar.root.position.y = Math.sin(k * Math.PI) * 0.4;
       this.playerChar.root.visible = k < 0.9;
@@ -808,10 +809,10 @@ export class IntroCutsceneEngine {
     }
 
     // ---- PLAYER VEHICLE (Scene 05 ignition, wheel spin, launch!) ----
-    if (t < 19.0) {
+    if (t < 21.8) {
       this.playerCar.group.position.set(2.4, 0, 0);
       if (this.playerCar.nitroFlame) this.playerCar.nitroFlame.visible = false;
-    } else if (t < 23.0) {
+    } else if (t < 25.8) {
       // Engine start vibration & revving dust
       const vib = 0.04 + Math.sin(t * 70) * 0.025;
       this.playerCar.group.position.set(
@@ -835,7 +836,7 @@ export class IntroCutsceneEngine {
       }
     } else {
       // Launch forward smoothly into gameplay lane!
-      const k = smoothstep(23.0, 24.0, t);
+      const k = smoothstep(25.8, 26.8, t);
       const px = THREE.MathUtils.lerp(2.4, -2.8, k);
       const pz = -k * 14;
       this.playerCar.group.position.set(px, 0, pz);
@@ -850,9 +851,9 @@ export class IntroCutsceneEngine {
     const la = new THREE.Vector3();
     const lb = new THREE.Vector3();
 
-    if (t < 3.2) {
-      // Shot 01 (0-3.2s): Sweeping cinematic wide shot from far behind looking down the foggy border highway
-      const k = smoothstep(0, 3.2, t);
+    if (t < 2.8) {
+      // Shot 01a (0-2.8s): Sweeping cinematic wide shot from far behind looking down the foggy border highway
+      const k = smoothstep(0, 2.8, t);
       a.set(-3.4, 7.6, 25.0);
       b.set(1.2, 3.8, 10.5);
       la.set(0.2, 1.6, -18.0);
@@ -860,9 +861,19 @@ export class IntroCutsceneEngine {
       lerpVec3(this.camPos, a, b, k);
       lerpVec3(this.camLook, la, lb, k);
       this.camera.fov = THREE.MathUtils.lerp(56, 46, k);
-    } else if (t < 7.6) {
-      // Shot 02 (3.2-7.6s): DEDICATED CLOSE-UP OF APA sneaking, reacting to goat, and waddling to her SUV!
-      const k = smoothstep(3.2, 7.6, t);
+    } else if (t < 6.0) {
+      // Shot 01b (2.8-6.0s): Restored smoking scene — Mama leaning by his parked car lighting his cigarette!
+      const k = smoothstep(2.8, 6.0, t);
+      a.set(-0.55, 1.55, -4.7);
+      b.set(0.2, 1.62, -3.75);
+      la.set(0.95, 1.18, -0.2);
+      lb.set(0.9, 1.28, -0.2);
+      lerpVec3(this.camPos, a, b, k);
+      lerpVec3(this.camLook, la, lb, k);
+      this.camera.fov = THREE.MathUtils.lerp(48, 42, k);
+    } else if (t < 10.4) {
+      // Shot 02 (6.0-10.4s): DEDICATED CLOSE-UP OF APA sneaking, reacting to goat, and waddling to her SUV!
+      const k = smoothstep(6.0, 10.4, t);
       const apaPos = this.apa.root.position;
       a.set(1.9, 2.35, -16.8);
       b.set(2.2, 2.1, -24.2);
@@ -871,9 +882,9 @@ export class IntroCutsceneEngine {
       lerpVec3(this.camPos, a, b, k);
       lerpVec3(this.camLook, la, lb, k);
       this.camera.fov = THREE.MathUtils.lerp(42, 38, k);
-    } else if (t < 8.6) {
+    } else if (t < 11.4) {
       // Shot 03a: Mama raises binoculars cleanly to eye level from over-the-shoulder angle
-      const k = smoothstep(7.6, 8.6, t);
+      const k = smoothstep(10.4, 11.4, t);
       a.set(1.25, 2.02, 1.65);
       b.set(0.68, 1.92, 0.55);
       la.set(-0.65, 1.55, -27.2);
@@ -881,16 +892,19 @@ export class IntroCutsceneEngine {
       lerpVec3(this.camPos, a, b, k);
       lerpVec3(this.camLook, la, lb, k);
       this.camera.fov = THREE.MathUtils.lerp(42, 26, k);
-    } else if (t < 11.8) {
-      // Shot 03b: First-person Binocular POV focused cleanly on Apa BESIDE the black SUV!
-      const k = smoothstep(8.6, 11.8, t);
+    } else if (t < 14.6) {
+      // Shot 03b: Realistic handheld binocular POV with subtle breathing sway & tight optical zoom on Apa
+      const k = smoothstep(11.4, 14.6, t);
+      const steadiness = 1 - smoothstep(12.0, 13.2, t) * 0.55;
+      const swayX = (Math.sin(t * 2.1) * 0.08 + Math.sin(t * 5.3) * 0.025) * steadiness;
+      const swayY = (Math.cos(t * 1.7) * 0.055 + Math.cos(t * 4.4) * 0.018) * steadiness;
       this.camPos.set(0.65, 1.86, -1.2);
-      this.camLook.set(-0.55 + Math.sin(t * 1.3) * 0.08, 1.25, -27.2);
-      this.camera.fov = THREE.MathUtils.lerp(22, 13.5, k);
-    } else if (t < 13.6) {
+      this.camLook.set(-0.55 + swayX, 1.28 + swayY, -27.2);
+      this.camera.fov = THREE.MathUtils.lerp(21.5, 11.5, k);
+    } else if (t < 16.4) {
       // Shot 04a: Close-up recognition shot of Mama reacting!
-      const k = smoothstep(11.8, 13.6, t);
-      const shockShake = t >= 11.85 && t <= 12.35 ? Math.sin(t * 58) * 0.09 : 0;
+      const k = smoothstep(14.6, 16.4, t);
+      const shockShake = t >= 14.65 && t <= 15.15 ? Math.sin(t * 58) * 0.09 : 0;
       a.set(0.2, 1.62, -2.55);
       b.set(0.68, 1.68, -2.85);
       la.set(0.65, 1.48, -0.2);
@@ -899,10 +913,10 @@ export class IntroCutsceneEngine {
       this.camPos.x += shockShake;
       lerpVec3(this.camLook, la, lb, k);
       this.camera.fov = THREE.MathUtils.lerp(40, 44, k);
-    } else if (t < 18.4) {
-      // Shot 04b (13.6-18.4s): DEDICATED ESCAPE CHASE SHOT tracking Apa hopping into SUV & tearing away!
+    } else if (t < 21.2) {
+      // Shot 04b (16.4-21.2s): DEDICATED ESCAPE CHASE SHOT tracking Apa hopping into SUV & tearing away!
       const carPos = this.getawayCar.group.position;
-      const k = smoothstep(13.6, 18.4, t);
+      const k = smoothstep(16.4, 21.2, t);
       const offsetX = THREE.MathUtils.lerp(3.9, 5.2, k);
       const offsetY = THREE.MathUtils.lerp(2.2, 3.3, k);
       const offsetZ = THREE.MathUtils.lerp(6.8, 11.2, k);
@@ -911,7 +925,7 @@ export class IntroCutsceneEngine {
       this.camera.fov = THREE.MathUtils.lerp(44, 58, k);
     } else {
       // Shot 05: Enters car, engine ignition, smooth sweep into third-person chase camera!
-      const k = smoothstep(19.3, 23.9, t);
+      const k = smoothstep(22.1, 26.7, t);
       const px = this.playerCar.group.position.x;
       const pz = this.playerCar.group.position.z;
       a.set(px + 3.6, 1.85, pz + 3.6);
@@ -934,34 +948,34 @@ export class IntroCutsceneEngine {
   private emitState(): void {
     const t = this.elapsed;
     let sceneIndex: 1 | 2 | 3 | 4 | 5 = 1;
-    if (t >= 18.4) sceneIndex = 5;
-    else if (t >= 11.8) sceneIndex = 4;
-    else if (t >= 7.6) sceneIndex = 3;
-    else if (t >= 3.2) sceneIndex = 2;
+    if (t >= 21.2) sceneIndex = 5;
+    else if (t >= 14.6) sceneIndex = 4;
+    else if (t >= 10.4) sceneIndex = 3;
+    else if (t >= 6.0) sceneIndex = 2;
 
     const fadeBlack = t < 0.75 ? 1 - smoothstep(0, 0.75, t) : 0;
-    const letterbox = t > 23.15 ? 1 - smoothstep(23.15, 23.98, t) : 1;
+    const letterbox = t > 25.95 ? 1 - smoothstep(25.95, 26.78, t) : 1;
 
-    const showLocationTitle = t >= 0.35 && t <= 3.05;
+    const showLocationTitle = t >= 0.35 && t <= 4.6;
 
-    // Binocular POV overlay active 8.6-11.8s with progressive blur -> sharp focus on Apa!
-    const binoIn = smoothstep(8.6, 8.95, t);
-    const binoOut = 1 - smoothstep(11.6, 11.85, t);
-    const binocularOpacity = t >= 8.55 && t <= 11.9 ? binoIn * binoOut : 0;
-    const focusT = smoothstep(8.85, 10.25, t);
+    // Binocular POV overlay active 11.4-14.6s with progressive blur -> sharp focus on Apa!
+    const binoIn = smoothstep(11.4, 11.75, t);
+    const binoOut = 1 - smoothstep(14.4, 14.65, t);
+    const binocularOpacity = t >= 11.35 && t <= 14.7 ? binoIn * binoOut : 0;
+    const focusT = smoothstep(11.65, 13.05, t);
     const binocularBlurPx = binocularOpacity > 0 ? (1 - focusT) * 8.5 : 0;
     const binocularZoomText = focusT < 0.95 ? `জুম ${(2.4 + focusT * 5.6).toFixed(1)}x • ফোকাস হচ্ছে...` : 'জুম ৮.০x • লকড';
 
     const subtitle: CutsceneFrameState['subtitle'] = null;
 
-    const shockFlash = t >= 11.82 && t <= 12.18 ? (1 - (t - 11.82) / 0.36) * 0.6 : 0;
-    const showMissionTitle = t >= 19.35 && t <= 23.98;
+    const shockFlash = t >= 14.62 && t <= 14.98 ? (1 - (t - 14.62) / 0.36) * 0.6 : 0;
+    const showMissionTitle = t >= 22.15 && t <= 26.78;
 
     let countdown: CutsceneFrameState['countdown'] = null;
-    if (t >= 23.25) countdown = 'শুরু!';
-    else if (t >= 22.35) countdown = '১';
-    else if (t >= 21.45) countdown = '২';
-    else if (t >= 20.55) countdown = '৩';
+    if (t >= 26.05) countdown = 'শুরু!';
+    else if (t >= 25.15) countdown = '১';
+    else if (t >= 24.25) countdown = '২';
+    else if (t >= 23.35) countdown = '৩';
 
     this.onState({
       timeSec: t,

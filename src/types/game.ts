@@ -21,7 +21,8 @@ export type Screen =
   | 'leaderboard'
   | 'achievements'
   | 'settings'
-  | 'howToPlay';
+  | 'howToPlay'
+  | 'profile';
 
 export type VehicleId =
   | 'old_sedan'
@@ -231,6 +232,7 @@ export interface HudSnapshot {
   targets: TargetHudStatus[];
   targetsRemaining: number;
   targetsTotal: number;
+  decoyCount: number;
   nitro: number;
   nitroMax: number;
   fuel: number;
@@ -274,6 +276,9 @@ export interface HudSnapshot {
   tiltSteerValue: number; // -1..1 live indicator
   tiltConnected: boolean;
   distanceDrivenM: number;
+  pendingCoins: number;
+  roadCoinsCollected: number;
+  coinPickupFlash: number;
 }
 
 export interface ScoreBreakdown {
@@ -313,6 +318,18 @@ export interface MissionResult {
   endlessWave: number;
   targetsDisabled?: number;
   targetsTotal?: number;
+  roadCoinsCollected?: number;
+  coinReward?: {
+    base: number;
+    firstTime: number;
+    noDecoy: number;
+    accuracy: number;
+    notDisabled: number;
+    roadCoins: number;
+    total: number;
+    previousBalance: number;
+    newBalance: number;
+  };
   newlyUnlockedAchievements: string[];
   newlyUnlockedVehicles: VehicleId[];
   isPersonalBest: boolean;

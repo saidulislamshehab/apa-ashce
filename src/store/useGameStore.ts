@@ -12,6 +12,20 @@ import type {
 } from '../types/game';
 import { CAMPAIGN_MISSIONS, getDailyChallengeMission } from '../data/missions';
 import { submitScore } from '../services/api';
+import {
+  COSMETIC_MAP,
+  ECONOMY_CONFIG,
+  getDailyRewardForStreak,
+  getUtcDateKey,
+  type CosmeticCategory,
+} from '../game/config/economyConfig';
+import {
+  apiClaimDailyReward,
+  apiClaimMissionReward,
+  apiPurchaseCosmetic,
+  apiPurchaseVehicle,
+  type CoinTransactionRecord,
+} from '../services/economyApi';
 
 // High-frequency snapshots must never enter the persisted store.
 export const useHud = create<{ snapshot: HudSnapshot | null }>(() => ({ snapshot: null }));
@@ -42,6 +56,22 @@ interface GameStoreState {
   endlessBestWave: number;
   winStreak: number;
   ghosts: Record<string, GhostSample[]>;
+
+  // Coin Economy (persisted)
+  coinBalance: number;
+  totalCoinsEarned: number;
+  totalCoinsSpent: number;
+  purchasedCosmetics: string[];
+  equippedCosmetics: Partial<Record<CosmeticCategory, string>>;
+  dailyRewardStreak: number;
+  lastDailyRewardDate: string | null;
+  completedMissionRewards: string[];
+  coinTransactions: CoinTransactionRecord[];
+  claimedTransactionIds: string[];
+  totalVictories: number;
+  bestMissionTime: number | null;
+  dailyModalOpen: boolean;
+
   localLeaderboard: Array<{
     id: string;
     username: string;
@@ -85,6 +115,12 @@ interface GameStoreState {
   unlockAchievement: (id: string) => boolean;
   registerTeaStallDiscovery: () => boolean;
   registerShortcutDiscovery: () => boolean;
+  setDailyModalOpen: (open: boolean) => void;
+  canClaimDailyReward: () => boolean;
+  claimDailyReward: () => { ok: boolean; amount: number; streakDay: number };
+  purchaseVehicle: (id: VehicleId) => { ok: boolean; error?: 'insufficient' | 'owned' };
+  purchaseCosmetic: (id: string) => { ok: boolean; error?: 'insufficient' | 'owned' | 'invalid' };
+  equipCosmetic: (category: CosmeticCategory, id: string | null) => void;
   resetProgress: () => void;
 }
 
@@ -136,6 +172,19 @@ export const useGameStore = create<GameStoreState>()(
       endlessBestWave: 0,
       winStreak: 0,
       ghosts: {},
+      coinBalance: 0,
+      totalCoinsEarned: 0,
+      totalCoinsSpent: 0,
+      purchasedCosmetics: [],
+      equippedCosmetics: {},
+      dailyRewardStreak: 0,
+      lastDailyRewardDate: null,
+      completedMissionRewards: [],
+      coinTransactions: [],
+      claimedTransactionIds: [],
+      totalVictories: 0,
+      bestMissionTime: null,
+      dailyModalOpen: false,
       localLeaderboard: [],
 
       lastResult: null,
@@ -210,8 +259,12 @@ export const useGameStore = create<GameStoreState>()(
           });
           return;
         }
+        const nextWatched = s.watched.includes(s.selectedMissionId)
+          ? s.watched
+          : [...s.watched, s.selectedMissionId];
         set({
           hasSeenIntro: true,
+          watched: nextWatched,
           introReplayOnly: false,
           screen: 'playing',
         });
@@ -384,8 +437,92 @@ export const useGameStore = create<GameStoreState>()(
           createdAt: new Date().toISOString(),
         };
 
+        // ---- COIN ECONOMY REWARD (ONLY on real APA target victory) ----
+        let coinBalance = s.coinBalance;
+        let totalCoinsEarned = s.totalCoinsEarned;
+        let totalVictories = s.totalVictories;
+        let bestMissionTime = s.bestMissionTime;
+        const completedMissionRewards = [...s.completedMissionRewards];
+        const claimedTransactionIds = [...s.claimedTransactionIds];
+        const coinTransactions = [...s.coinTransactions];
+        const txId = `mission_${result.missionId}_${result.seed}_${s.runNonce}`;
+
+        let coinReward: MissionResult['coinReward'] = {
+          base: 0,
+          firstTime: 0,
+          noDecoy: 0,
+          accuracy: 0,
+          notDisabled: 0,
+          roadCoins: 0,
+          total: 0,
+          previousBalance: s.coinBalance,
+          newBalance: s.coinBalance,
+        };
+
+        if (result.won && !claimedTransactionIds.includes(txId)) {
+          const base = ECONOMY_CONFIG.baseMissionRewards[result.difficulty] ?? 100;
+          const isFirst = !completedMissionRewards.includes(result.missionId);
+          const firstTime = isFirst ? ECONOMY_CONFIG.bonuses.firstTimeMission : 0;
+          const noDecoy = result.decoyHits === 0 ? ECONOMY_CONFIG.bonuses.noDecoyHit : 0;
+          const accuracy =
+            result.civilianHits <= 1 && result.targetHits >= 1
+              ? ECONOMY_CONFIG.bonuses.excellentAccuracy
+              : 0;
+          const notDisabled =
+            result.remainingHpPct >= 70 ? ECONOMY_CONFIG.bonuses.carNotDisabled : 0;
+          const roadCoinsCount = Math.max(0, Math.min(50, result.roadCoinsCollected ?? 0));
+          const roadCoins = roadCoinsCount * ECONOMY_CONFIG.bonuses.roadCoinValue;
+          const total = base + firstTime + noDecoy + accuracy + notDisabled + roadCoins;
+
+          const prevBal = coinBalance;
+          coinBalance += total;
+          totalCoinsEarned += total;
+          totalVictories += 1;
+          if (bestMissionTime === null || result.timeSec < bestMissionTime) {
+            bestMissionTime = result.timeSec;
+          }
+          if (isFirst) completedMissionRewards.push(result.missionId);
+          claimedTransactionIds.push(txId);
+          coinTransactions.unshift({
+            transactionId: txId,
+            type: 'mission_reward',
+            amount: total,
+            balanceAfter: coinBalance,
+            description: `Mission ${result.missionId} (${result.difficulty})`,
+            createdAt: new Date().toISOString(),
+          });
+
+          coinReward = {
+            base,
+            firstTime,
+            noDecoy,
+            accuracy,
+            notDisabled,
+            roadCoins,
+            total,
+            previousBalance: prevBal,
+            newBalance: coinBalance,
+          };
+
+          // Sync with backend Express/MongoDB API (non-blocking)
+          void apiClaimMissionReward({
+            username: s.username || 'DhakaDrifter',
+            transactionId: txId,
+            missionId: result.missionId,
+            difficulty: result.difficulty,
+            won: true,
+            timeSec: result.timeSec,
+            targetHits: result.targetHits,
+            decoyHits: result.decoyHits,
+            civilianHits: result.civilianHits,
+            remainingHpPct: result.remainingHpPct,
+            roadCoinsCollected: roadCoinsCount,
+          });
+        }
+
         const enrichedResult: MissionResult = {
           ...result,
+          coinReward,
           previousBest:
             result.mode === 'endless' ? s.endlessBestScore : s.completedMissions[result.missionId]?.bestScore,
           newlyUnlockedAchievements: Array.from(new Set([...result.newlyUnlockedAchievements, ...newAch])),
@@ -408,6 +545,13 @@ export const useGameStore = create<GameStoreState>()(
           endlessBestWave,
           winStreak,
           ghosts,
+          coinBalance,
+          totalCoinsEarned,
+          totalVictories,
+          bestMissionTime,
+          completedMissionRewards,
+          claimedTransactionIds: claimedTransactionIds.slice(-120),
+          coinTransactions: coinTransactions.slice(0, 100),
           localLeaderboard: [localEntry, ...s.localLeaderboard]
             .sort((a, b) => b.score - a.score)
             .slice(0, 60),
@@ -420,6 +564,115 @@ export const useGameStore = create<GameStoreState>()(
           newlyUnlockedVehicles: enrichedResult.newlyUnlockedVehicles,
           isPersonalBest,
         };
+      },
+
+      setDailyModalOpen: (open) => set({ dailyModalOpen: open }),
+
+      canClaimDailyReward: () => {
+        const s = get();
+        return s.lastDailyRewardDate !== getUtcDateKey();
+      },
+
+      claimDailyReward: () => {
+        const s = get();
+        const today = getUtcDateKey();
+        if (s.lastDailyRewardDate === today) {
+          return { ok: false, amount: 0, streakDay: s.dailyRewardStreak };
+        }
+        const yesterday = getUtcDateKey(new Date(Date.now() - 86400000));
+        const nextStreak =
+          s.lastDailyRewardDate === yesterday ? (s.dailyRewardStreak % 7) + 1 : 1;
+        const amount = getDailyRewardForStreak(nextStreak);
+        const txId = `daily_${s.username || 'DhakaDrifter'}_${today}`;
+        const nextBalance = s.coinBalance + amount;
+
+        set({
+          coinBalance: nextBalance,
+          totalCoinsEarned: s.totalCoinsEarned + amount,
+          dailyRewardStreak: nextStreak,
+          lastDailyRewardDate: today,
+          claimedTransactionIds: [...s.claimedTransactionIds, txId].slice(-120),
+          coinTransactions: [
+            {
+              transactionId: txId,
+              type: 'daily_reward' as const,
+              amount,
+              balanceAfter: nextBalance,
+              description: `Daily login reward (Day ${nextStreak})`,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.coinTransactions,
+          ].slice(0, 100),
+        });
+
+        void apiClaimDailyReward(s.username || 'DhakaDrifter');
+        return { ok: true, amount, streakDay: nextStreak };
+      },
+
+      purchaseVehicle: (id) => {
+        const s = get();
+        if (s.unlockedVehicles.includes(id)) return { ok: false, error: 'owned' };
+        const price = ECONOMY_CONFIG.vehiclePrices[id] ?? 0;
+        if (s.coinBalance < price) return { ok: false, error: 'insufficient' };
+        const txId = `veh_${id}_${Date.now()}`;
+        const nextBalance = Math.max(0, s.coinBalance - price);
+        set({
+          coinBalance: nextBalance,
+          totalCoinsSpent: s.totalCoinsSpent + price,
+          unlockedVehicles: [...s.unlockedVehicles, id],
+          selectedVehicleId: id,
+          coinTransactions: [
+            {
+              transactionId: txId,
+              type: 'vehicle_purchase' as const,
+              amount: -price,
+              balanceAfter: nextBalance,
+              description: `Purchased vehicle: ${id}`,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.coinTransactions,
+          ].slice(0, 100),
+        });
+        void apiPurchaseVehicle(s.username || 'DhakaDrifter', txId, id);
+        return { ok: true };
+      },
+
+      purchaseCosmetic: (id) => {
+        const s = get();
+        const def = COSMETIC_MAP[id];
+        if (!def) return { ok: false, error: 'invalid' };
+        if (s.purchasedCosmetics.includes(id)) return { ok: false, error: 'owned' };
+        if (s.coinBalance < def.price) return { ok: false, error: 'insufficient' };
+        const txId = `cos_${id}_${Date.now()}`;
+        const nextBalance = Math.max(0, s.coinBalance - def.price);
+        set({
+          coinBalance: nextBalance,
+          totalCoinsSpent: s.totalCoinsSpent + def.price,
+          purchasedCosmetics: [...s.purchasedCosmetics, id],
+          equippedCosmetics: { ...s.equippedCosmetics, [def.category]: id },
+          coinTransactions: [
+            {
+              transactionId: txId,
+              type: 'cosmetic_purchase' as const,
+              amount: -def.price,
+              balanceAfter: nextBalance,
+              description: `Purchased cosmetic: ${def.nameEn}`,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.coinTransactions,
+          ].slice(0, 100),
+        });
+        void apiPurchaseCosmetic(s.username || 'DhakaDrifter', txId, id);
+        return { ok: true };
+      },
+
+      equipCosmetic: (category, id) => {
+        const s = get();
+        if (id !== null && !s.purchasedCosmetics.includes(id)) return;
+        const next = { ...s.equippedCosmetics };
+        if (id === null) delete next[category];
+        else next[category] = id;
+        set({ equippedCosmetics: next });
       },
 
       resetProgress: () =>
@@ -465,6 +718,18 @@ export const useGameStore = create<GameStoreState>()(
         endlessBestWave: s.endlessBestWave,
         winStreak: s.winStreak,
         ghosts: s.ghosts,
+        coinBalance: s.coinBalance,
+        totalCoinsEarned: s.totalCoinsEarned,
+        totalCoinsSpent: s.totalCoinsSpent,
+        purchasedCosmetics: s.purchasedCosmetics,
+        equippedCosmetics: s.equippedCosmetics,
+        dailyRewardStreak: s.dailyRewardStreak,
+        lastDailyRewardDate: s.lastDailyRewardDate,
+        completedMissionRewards: s.completedMissionRewards,
+        coinTransactions: s.coinTransactions,
+        claimedTransactionIds: s.claimedTransactionIds,
+        totalVictories: s.totalVictories,
+        bestMissionTime: s.bestMissionTime,
         localLeaderboard: s.localLeaderboard,
         hasSeenIntro: s.hasSeenIntro,
       }),

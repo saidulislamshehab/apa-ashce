@@ -25,6 +25,7 @@ import { RoadSystem } from '../systems/RoadSystem';
 import { TrafficSystem } from '../systems/TrafficSystem';
 import { GetawayAI } from '../systems/GetawayAI';
 import { PowerUpSystem } from '../systems/PowerUpSystem';
+import { CoinSystem } from '../systems/CoinSystem';
 import { EventSystem } from '../systems/EventSystem';
 import { InputManager } from '../systems/InputManager';
 import { AudioManager } from '../systems/AudioManager';
@@ -71,6 +72,7 @@ export class GameEngine {
   private traffic!: TrafficSystem;
   private getaway!: GetawayAI;
   private powerUps!: PowerUpSystem;
+  private coins!: CoinSystem;
   private events!: EventSystem;
   private particles!: ParticleSystem;
   private ghost!: GhostSystem;
@@ -90,6 +92,8 @@ export class GameEngine {
   private playerMaxHp = 100;
   private nitro = 100;
   private nitroMax = 100;
+  private nitroDepleted = false;
+  private boostBlend = 0;
   private fuel = 100;
 
   private shieldSec = 0;
@@ -112,6 +116,8 @@ export class GameEngine {
   private civilianHits = 0;
   private driftScore = 0;
   private distanceDriven = 0;
+  private roadCoinsCollected = 0;
+  private coinPickupFlash = 0;
   private diffCfg: DifficultyGameplayConfig;
   private targetsDisabledCount = 0;
   private decoyWarning: string | null = null;
@@ -251,6 +257,7 @@ export class GameEngine {
     this.getaway.spawn(-42);
 
     this.powerUps = new PowerUpSystem(this.scene, mission, this.rng);
+    this.coins = new CoinSystem(this.scene, mission, this.rng);
     this.events = new EventSystem(mission, this.traffic, this.audio, this.rng);
     this.particles = new ParticleSystem(this.scene, preset.maxParticles, preset.rainCount);
     this.particles.setEnabled(this.params.settings.effects);
@@ -495,10 +502,15 @@ export class GameEngine {
     const accel = 16 + vDef.stats.acceleration * 2.6;
     const mudPenalty = this.isOnMud && this.tractionSec <= 0 ? (vDef.stats.mass > 1.3 ? 0.52 : 0.72) : 1.0;
 
-    // Nitro boost
-    const isBoosting = inp.nitro && this.nitro > 2 && (!mission.fuelEnabled || this.fuel > 0);
+    // Nitro boost with hysteresis so holding nitro at empty NEVER flickers on/off
+    const canFuel = !mission.fuelEnabled || this.fuel > 0;
+    if (this.nitro <= 0.1) this.nitroDepleted = true;
+    else if (this.nitro >= this.nitroMax * 0.18 || !inp.nitro) this.nitroDepleted = this.nitro <= 0.1;
+
+    const isBoosting = inp.nitro && !this.nitroDepleted && this.nitro > 0.1 && canFuel;
     if (isBoosting) {
       this.nitro = Math.max(0, this.nitro - dt * 32);
+      if (this.nitro <= 0.1) this.nitroDepleted = true;
       if (Math.random() < 0.2) this.audio.playNitro();
     } else if (!mission.limitedNitro) {
       this.nitro = Math.min(
@@ -508,6 +520,7 @@ export class GameEngine {
     } else if (inp.drift) {
       this.nitro = Math.min(this.nitroMax, this.nitro + dt * 10 * this.diffCfg.nitroRegenFactor);
     }
+    this.boostBlend = THREE.MathUtils.lerp(this.boostBlend, isBoosting ? 1 : 0, Math.min(1, dt * 6));
 
     const boostBonus = isBoosting ? 18 : 0;
     const targetMax = maxSpeedWorld * mudPenalty + boostBonus;
@@ -651,6 +664,16 @@ export class GameEngine {
     const picked = this.powerUps.update(dt, this.playerX, this.playerZ, this.elapsedSec);
     for (const p of picked) this.applyPowerUp(p);
 
+    // Collectible gold coins (pending reward until victory)
+    this.coinPickupFlash = Math.max(0, this.coinPickupFlash - dt * 2.2);
+    const pickedCoins = this.coins.update(dt, this.playerX, this.playerZ, this.elapsedSec);
+    for (const c of pickedCoins) {
+      this.roadCoinsCollected += 1;
+      this.coinPickupFlash = 1.0;
+      this.audio.playPowerUp();
+      this.particles.burst(c.x, 1.15, c.z, 0xffc82c, 8, 6);
+    }
+
     // Road hazards check
     this.checkHazards();
 
@@ -692,16 +715,16 @@ export class GameEngine {
     const aspect = this.camera.aspect || 1;
     const portraitFactor = THREE.MathUtils.clamp((1.05 - aspect) / 0.55, 0, 1);
     const baseFov = 60 + portraitFactor * 18;
-    const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 12 + (isBoosting ? 7 : 0);
-    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 6);
+    const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 12 + this.boostBlend * 7;
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 6));
     this.camera.updateProjectionMatrix();
 
     const shake = this.params.settings.cameraShake ? this.camShake : 0;
     const shakeX = (Math.random() - 0.5) * shake * 1.4;
     const shakeY = (Math.random() - 0.5) * shake * 1.1;
-    const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * (0.72 - portraitFactor * 0.16), dt * 6.5) + shakeX;
-    const desiredCamY = 7.4 + portraitFactor * 3.0 + (isBoosting ? -0.35 : 0) + shakeY;
-    const desiredCamZ = this.playerZ + 12.8 + portraitFactor * 5.2 + (isBoosting ? 1.4 : 0);
+    const desiredCamX = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * (0.72 - portraitFactor * 0.16), Math.min(1, dt * 6.5)) + shakeX;
+    const desiredCamY = 7.4 + portraitFactor * 3.0 - this.boostBlend * 0.35 + shakeY;
+    const desiredCamZ = this.playerZ + 12.8 + portraitFactor * 5.2 + this.boostBlend * 1.4;
     this.camera.position.set(desiredCamX, desiredCamY, desiredCamZ);
     this.camera.lookAt(this.playerX * 0.4, 1.2 + portraitFactor * 0.6, this.playerZ - (18 + portraitFactor * 10));
 
@@ -818,14 +841,8 @@ export class GameEngine {
         if (!this.getaway.canHitTarget(hit.id)) continue;
         this.targetHits++;
 
-        // Damage scales with collision speed, angle (side/rear slam bonus), and vehicle mass
-        const relSpeed = Math.max(0.35, Math.min(1.85, this.playerSpeed / 26));
-        const isFlankHit = Math.abs(hit.nx) > 0.5;
-        const angleMult = isFlankHit ? 1.15 : 1.0;
-        const dmg = Math.max(
-          8,
-          Math.round((13 + vDef.stats.mass * 9) * relSpeed * angleMult * (this.shieldSec > 0 ? 1.4 : 1.0)),
-        );
+        // EXACTLY 100 HP damage per valid hit from centralized difficultyConfig
+        const dmg = this.diffCfg.damagePerHit;
         const res = this.getaway.damageTarget(hit.id, dmg);
         if (!res.found) continue;
 
@@ -845,9 +862,13 @@ export class GameEngine {
           res.justDisabled ? 14 : 11,
         );
 
-        // Bounce slightly so player must reposition for skilled hits
+        // Bounce slightly so player must reposition for the next valid hit
         this.playerX += hit.nx * Math.max(0.8, hit.penetration);
         this.playerSpeed *= 0.86;
+
+        // Immediately update the target HP HUD readout after every valid hit
+        const nearestDist = Math.max(0, Math.round(this.playerZ - (this.getaway.getActiveTargets()[0]?.z ?? this.playerZ)));
+        this.emitHud(nearestDist, false, false, this.playerSpeed > 32, null);
 
         if (res.justDisabled) {
           this.targetsDisabledCount++;
@@ -862,8 +883,8 @@ export class GameEngine {
             this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 28);
             this.getaway.spawn(
               this.playerZ - 58,
-              Math.min(4, Math.floor(this.endlessWave / 2)),
-              Math.round(this.diffCfg.targetHealth + this.endlessWave * 20),
+              Math.min(2, Math.floor(this.endlessWave / 2)),
+              this.diffCfg.targetHP + (this.endlessWave - 1) * 500,
             );
             this.audio.playResult(true);
             this.audio.triggerDialogue('win', true);
@@ -934,7 +955,8 @@ export class GameEngine {
       minimap.push({
         x: THREE.MathUtils.clamp(d.x / halfW, -1, 1),
         y: THREE.MathUtils.clamp(0.65 - (this.playerZ - d.z) / 140, -0.95, 0.95),
-        kind: this.detectorSec > 0 ? 'decoy' : 'traffic',
+        // Do not leak real target identity on the minimap unless Decoy Detector is active
+        kind: this.detectorSec > 0 ? 'decoy' : 'target',
       });
     }
 
@@ -987,6 +1009,7 @@ export class GameEngine {
       targets: hudTargets,
       targetsRemaining: this.getaway.getRemainingCount(),
       targetsTotal: this.getaway.getTotalCount(),
+      decoyCount: this.getaway.getDecoyCount(),
       nitro: Math.round(this.nitro),
       nitroMax: this.nitroMax,
       fuel: Math.round(this.fuel),
@@ -1029,6 +1052,9 @@ export class GameEngine {
       tiltSteerValue: this.input.getTiltSteeringValue(),
       tiltConnected: this.input.isTiltConnected(),
       distanceDrivenM: Math.round(this.distanceDriven),
+      pendingCoins: this.roadCoinsCollected * 5,
+      roadCoinsCollected: this.roadCoinsCollected,
+      coinPickupFlash: this.coinPickupFlash,
     });
   }
 
@@ -1087,6 +1113,7 @@ export class GameEngine {
         endlessWave: this.endlessWave,
         targetsDisabled: this.params.mode === 'endless' ? this.targetsDisabledCount : targetsDisabled,
         targetsTotal: this.params.mode === 'endless' ? Math.max(1, this.targetsDisabledCount) : targetsTotal,
+        roadCoinsCollected: this.roadCoinsCollected,
         newlyUnlockedAchievements: [],
         newlyUnlockedVehicles: [],
         isPersonalBest: false,
@@ -1108,6 +1135,7 @@ export class GameEngine {
     this.traffic?.dispose();
     this.getaway?.dispose();
     this.powerUps?.dispose();
+    this.coins?.dispose();
     this.particles?.dispose();
     this.ghost?.dispose();
     this.audio.dispose();
