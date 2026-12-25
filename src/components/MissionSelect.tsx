@@ -18,7 +18,7 @@ export function MissionSelect() {
   const s = useGameStore();
   const { bn, t } = useLanguage();
   const [showDifficultyPopup, setShowDifficultyPopup] = useState(false);
-  const missions = s.secretMissionUnlocked ? [...CAMPAIGN_MISSIONS, SECRET_MISSION] : CAMPAIGN_MISSIONS;
+  const missions = [...CAMPAIGN_MISSIONS, SECRET_MISSION];
   const current = missions.find((m) => m.id === s.selectedMissionId) ?? missions[0];
   const level = s.selectedDifficulty;
   const diffCfg = getDifficultyConfig(level);
