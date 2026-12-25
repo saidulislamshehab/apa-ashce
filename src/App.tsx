@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { useGameStore } from './store/useGameStore';
 import { MenuBackdrop3D } from './components/MenuBackdrop3D';
 import { MainMenu } from './components/MainMenu';
@@ -51,6 +52,7 @@ export default function App() {
   return (
     <div className="app-root">
       <div className="art" aria-hidden="true" />
+      <Analytics />
       {!error && (
         <RendererBoundary key={runNonce} fail={fail}>
           {screen === 'intro' ? (
