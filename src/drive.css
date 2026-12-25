@@ -102,17 +102,14 @@
     opacity: 0.58;
   }
 }
-.hud,
-.flash,
-.mobile-controls {
+:where(.viewport:not([data-touch])) .hud,
+.flash {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.hud,
-.mobile-controls {
+.hud {
   --space: clamp(12px, 2vw, 32px);
-  --size: clamp(48px, 8vw, 72px);
   --l: calc(var(--left) + var(--space));
   --r: calc(var(--right) + var(--space));
   --b: calc(var(--bottom) + var(--space));
@@ -123,8 +120,7 @@
 .flash {
   box-shadow: inset 0 0 65px 10px #fc1919;
 }
-.hud-top,
-.hud-bottom {
+:where(.viewport:not([data-touch])) :is(.hud-top, .hud-bottom) {
   position: absolute;
   left: var(--l);
   right: var(--r);
@@ -189,7 +185,7 @@
   margin-left: auto;
   font-size: 0.85em;
 }
-section.target {
+:where(.viewport:not([data-touch])) section.target {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -343,102 +339,8 @@ section.target {
   top: calc(var(--t) + 4em);
   color: var(--gold);
 }
-.mobile-controls {
-  display: none;
-}
-
-.viewport[data-touch] .hud,
-.viewport[data-touch] .mobile-controls {
-  --space: clamp(7px, 1.45vw, 22px);
-  font-size: clamp(13px, 1.6vw, 17px);
-}
-.viewport[data-touch] .mobile-controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  padding: 0 var(--r) var(--b) var(--l);
-}
-.mobile-controls > div {
-  display: flex;
-  gap: 6px;
-  align-items: end;
-}
-.mobile-controls .left-controls {
-  flex-direction: column;
-  align-items: start;
-  gap: 6px;
-}
-.mobile-controls .steering-row {
-  display: flex;
-  gap: 6px;
-  align-items: end;
-}
-.mobile-controls .nitro-btn {
-  color: #06121c;
-  background: var(--gold);
-  border-color: #fde68a;
-}
-.mobile-controls button {
-  width: var(--size);
-  height: var(--size);
-  background: #04121dd6;
-  border: 1px solid #ffffff70;
-  border-radius: 12px;
-  pointer-events: auto;
-  font-size: 1.25em;
-  text-transform: uppercase;
-  touch-action: none;
-}
-.mobile-controls > div:last-child button:last-child {
-  color: #06121c;
-  background: var(--gold);
-}
-.mobile-controls button[data-held] {
-  background: #247368;
-  scale: 0.96;
-}
-.viewport[data-touch] .hud-bottom {
-  bottom: calc(var(--b) + var(--size) + 9px);
-}
-.viewport[data-touch] .radio {
-  bottom: auto;
-  top: calc(var(--t) + 3.8em);
-  max-width: 42%;
-}
-.viewport[data-touch] .notice ~ .radio {
-  display: none;
-}
-.viewport[data-touch] .hud section {
-  min-width: 9em;
-  padding: 0.45em 0.62em;
-}
-.viewport[data-touch] .hud section.target {
-  width: 25vw;
-}
-.viewport[data-touch] .hud .speed b {
-  font-size: 1.8em;
-}
-.viewport[data-touch] .hud .speed .nitro b {
-  font-size: 1em;
-}
-.viewport[data-touch] .hud .score strong {
-  font-size: 1.42em;
-}
-.viewport[data-touch] .hud .map {
-  width: 4em;
-  height: 5em;
-}
-.viewport[data-touch] .notice {
-  top: calc(var(--t) + 3.75em);
-  max-width: 42%;
-}
-.viewport[data-touch] .effects {
-  max-width: 12em;
-}
 @media (max-height: 500px) {
-  .hud,
-  .mobile-controls {
-    --size: clamp(44px, 13vh, 58px);
+  .hud {
     --space: 8px;
     font-size: 13px;
   }
@@ -483,169 +385,58 @@ section.target {
   -webkit-touch-callout: none;
   overscroll-behavior: none;
 }
-.viewport { touch-action: none; }
-.mobile-controls button {
-  padding: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  -webkit-touch-callout: none;
-}
-.viewport[data-touch] .mobile-controls button {
-  font-size: clamp(14px, 2.3vw, 20px);
-  box-shadow: inset 0 -3px 0 #0003;
-}
-.viewport[data-touch] .mobile-controls button[data-held] {
-  color: white;
-  background: #156455;
-  border-color: var(--green);
-  box-shadow: inset 0 0 12px #52e2ae66;
-  transform: scale(.94);
-}
-.viewport[data-touch] .hud .btn {
-  min-height: 46px;
-  touch-action: none;
-}
-.viewport[data-touch] .hud .btn svg { width: 22px; height: 22px; }
-.hud .notice, .hud .radio {overflow-wrap:anywhere}
+.hud .notice, .hud .radio { overflow-wrap: anywhere; }
 @media (max-height: 425px) {
-  .viewport[data-touch] .hud, .viewport[data-touch] .mobile-controls {
-    --size: clamp(44px, 13vh, 56px);
-    --space: 8px;
-    font-size: 13px;
-  }
   .hud .score {max-width: 32%; overflow-wrap:anywhere}
   .hud .score > div {flex-wrap: wrap; gap: 2px 5px}
-  .viewport[data-touch] .hud .speed b {font-size:1.5em}
   .hud .notice, .hud .radio {top: calc(var(--t) + 4em); max-width:34%}
-  .viewport[data-touch] .hud-bottom {bottom:calc(var(--b) + var(--size) + 6px)}
   .intro section {padding: 4px 12px}
   .intro h2 {font-size:21px}
   .intro p {bottom:14%;font-size:12px}
 }
-@media (max-width: 669px) and (orientation:landscape) {
-  .viewport[data-touch] .mobile-controls {--size:clamp(44px,7.6vw,50px)}
-  .mobile-controls > div {gap:4px}
+@media (max-width: 669px) and (orientation: landscape) {
   .hud .score > div small {font-size:11px}
-  .viewport[data-touch] .hud section.target {min-width:0;width:26%}
-}
-@media (orientation: portrait) {
-  .viewport[data-touch] .hud,
-  .viewport[data-touch] .mobile-controls {
-    --size: clamp(44px, 12vw, 56px);
-    font-size: clamp(11px, 2.8vw, 15px);
-  }
-  .viewport[data-touch] .mobile-controls > div {
-    display: grid;
-    grid-template-columns: repeat(2, var(--size));
-    gap: 6px;
-    align-items: end;
-  }
-  .viewport[data-touch] .mobile-controls > div:last-child button:last-child {
-    grid-column: 2;
-  }
-  .viewport[data-touch] .hud-bottom {
-    bottom: calc(var(--b) + var(--size) * 2 + 22px);
-  }
 }
 .story .skip {min-height: 40px}
 
-/* Full portrait-mode gameplay layout for Android phones, iPhones, Android tablets & iPads */
-.viewport {
-  height: 100dvh;
-  width: 100%;
-}
-.viewport[data-orientation='portrait'] .hud,
-.viewport[data-orientation='portrait'] .mobile-controls {
-  --space: clamp(8px, 2.2vw, 18px);
-  --size: clamp(50px, 14vw, 68px);
-  font-size: clamp(12px, 3vw, 16px);
-}
-.viewport[data-orientation='portrait'] .hud-top {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'score right'
-    'target target';
-  gap: 6px 8px;
-  align-items: start;
-}
-.viewport[data-orientation='portrait'] .hud .score {
-  grid-area: score;
-  min-width: 0;
-}
-.viewport[data-orientation='portrait'] .hud .right-top {
-  grid-area: right;
-}
-.viewport[data-orientation='portrait'] .hud section.target {
-  grid-area: target;
-  position: static;
-  transform: none;
-  width: 100%;
-  min-width: 0;
-  padding: 0.38em 0.65em;
-}
-.viewport[data-orientation='portrait'] .hud .target-list {
-  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
-  gap: 4px 10px;
-}
-.viewport[data-orientation='portrait'] .hud .map {
-  width: 3.4em;
-  height: 4.1em;
-}
-.viewport[data-orientation='portrait'] .hud .notice,
-.viewport[data-orientation='portrait'] .hud .radio {
-  top: calc(var(--t) + 9.2em);
-  bottom: auto;
-  max-width: 82%;
-  font-size: 13px;
-}
-.viewport[data-orientation='portrait'][data-touch] .mobile-controls {
-  align-items: flex-end;
-  padding: 0 var(--r) calc(var(--b) + env(safe-area-inset-bottom, 0px)) var(--l);
-}
-.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:first-child {
-  display: grid;
-  grid-template-columns: repeat(2, var(--size));
-  gap: 8px;
-  align-items: end;
-}
-.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:first-child button:last-child {
-  grid-column: 1 / span 2;
-  width: calc(var(--size) * 1.1);
-  height: clamp(36px, 9vw, 44px);
-  font-size: 13px;
-}
-.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child {
-  display: grid;
-  grid-template-columns: repeat(2, var(--size));
-  gap: 8px;
-  align-items: end;
-}
-.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child button:nth-child(1),
-.viewport[data-orientation='portrait'][data-touch] .mobile-controls > div:last-child button:nth-child(2) {
-  height: clamp(40px, 10.5vw, 50px);
-  font-size: 13px;
-}
-.viewport[data-orientation='portrait'][data-touch] .hud-bottom {
-  bottom: calc(var(--b) + env(safe-area-inset-bottom, 0px) + var(--size) * 1.9 + 14px);
-  gap: 8px;
-}
-.viewport[data-orientation='portrait'] .hud section {
-  min-width: 0;
-  padding: 0.38em 0.55em;
-}
-.viewport[data-orientation='portrait'] .hud .speed b {
-  font-size: 1.55em;
-}
-.viewport[data-orientation='portrait'] .hud .score strong {
-  font-size: 1.35em;
+/* Desktop portrait windows retain the overlay HUD. */
+@media (orientation: portrait) {
+  .viewport:not([data-touch]) .hud {
+    --space: clamp(8px, 2.2vw, 18px);
+    font-size: clamp(12px, 3vw, 16px);
+  }
+  .viewport:not([data-touch]) .hud-top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'score right' 'target target';
+    gap: 6px 8px;
+  }
+  .viewport:not([data-touch]) .score { grid-area: score; min-width: 0; }
+  .viewport:not([data-touch]) .right-top { grid-area: right; }
+  .viewport:not([data-touch]) section.target {
+    grid-area: target;
+    position: static;
+    transform: none;
+    width: 100%;
+    padding: .38em .65em;
+  }
+  .viewport:not([data-touch]) .target-list {
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 4px 10px;
+  }
+  .viewport:not([data-touch]) .map { width: 3.4em; height: 4.1em; }
+  .viewport:not([data-touch]) :is(.notice, .radio) {
+    top: calc(var(--t) + 9.2em);
+    bottom: auto;
+    max-width: 82%;
+    font-size: 13px;
+  }
+  .viewport:not([data-touch]) .hud section { min-width: 0; padding: .38em .55em; }
+  .viewport:not([data-touch]) .hud .speed b { font-size: 1.55em; }
+  .viewport:not([data-touch]) .hud .score strong { font-size: 1.35em; }
 }
 @media (orientation: portrait) and (min-width: 600px) {
-  /* Tablets / iPads in portrait get slightly larger comfortable controls */
-  .viewport[data-orientation='portrait'] .mobile-controls {
-    --size: clamp(64px, 10vw, 84px);
-  }
-  .viewport[data-orientation='portrait'] .hud .target-list {
+  .viewport:not([data-touch]) .target-list {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 }
@@ -704,8 +495,7 @@ section.target {
 }
 .joystick-base {
   position: relative;
-  width: calc(var(--size) * 1.9);
-  height: calc(var(--size) * 0.95);
+  height: var(--size);
   border-radius: 999px;
   background: rgba(4, 18, 29, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.45);
@@ -723,14 +513,154 @@ section.target {
   border: 2px solid rgba(255, 255, 255, 0.8);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
-.calibrate-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: auto !important;
-  min-width: calc(var(--size) * 1.65);
-  height: calc(var(--size) * 0.78) !important;
-  padding: 0 12px !important;
-  font-size: 13px !important;
+
+/* Only the middle track may shrink. The HUD and controls reserve their real heights. */
+.viewport[data-touch] {
+  --gutter: clamp(5px, 1.5vmin, 12px);
+  --gap: clamp(4px, 1vmin, 9px);
+  --size: clamp(44px, 12vmin, 68px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  height: 100svh;
+  height: 100dvh;
+  max-height: var(--visible-height, 100%);
+}
+.viewport[data-touch] .scene {
+  position: relative;
+  grid-row: 2;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.viewport[data-touch] .hud {
+  display: contents;
+  font-size: clamp(12px, 3.25vmin, 16px);
+}
+.viewport[data-touch] :is(.drive-header, .drive-deck) {
+  display: grid;
+  gap: var(--gap);
+  padding-inline: calc(var(--left) + var(--gutter)) calc(var(--right) + var(--gutter));
+  background: #142028;
+}
+.viewport[data-touch] .drive-header {
+  grid-row: 1;
+  padding-block: calc(var(--top) + var(--gutter)) var(--gap);
+  border-bottom: 1px solid var(--line);
+}
+.viewport[data-touch] .hud-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'score map' 'target target';
+  gap: var(--gap);
+  align-items: start;
+}
+.viewport[data-touch] .score { grid-area: score; max-width: none; }
+.viewport[data-touch] .mission-name { max-width: none; }
+.viewport[data-touch] .score strong { font-size: 1.4em; }
+.viewport[data-touch] section.target { grid-area: target; }
+.viewport[data-touch] .right-top { grid-area: map; gap: var(--gap); }
+.viewport[data-touch] .map { width: 3.2em; height: 3.7em; }
+.viewport[data-touch] .hud .btn { min-width: 44px; min-height: 44px; touch-action: none; }
+.viewport[data-touch] .hud .btn svg { width: 21px; height: 21px; }
+.viewport[data-touch] .hud section {
+  min-width: 0;
+  padding: .3em .55em;
+}
+.viewport[data-touch] :is(.hud section > div, .effects) {
+  gap: .35em;
+  flex-wrap: wrap;
+}
+.viewport[data-touch] .hud section > div + div { margin-top: .2em; }
+.viewport[data-touch] .hud .target-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: .28em .8em;
+}
+.viewport[data-touch] .target-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.viewport[data-touch] .notice {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  justify-self: center;
+  padding: 2px .65em;
+  font-size: 1em;
+}
+.viewport[data-touch] .drive-deck {
+  grid-row: 3;
+  padding-block: var(--gap) calc(var(--bottom) + var(--gutter));
+  border-top: 1px solid var(--line);
+}
+.viewport[data-touch] :is(.hud-bottom, .mobile-controls) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: end;
+}
+.viewport[data-touch] .condition { justify-self: start; max-width: 100%; }
+.viewport[data-touch] .speed { justify-self: end; max-width: 100%; }
+.viewport[data-touch] .speed b { font-size: 1.55em; }
+.viewport[data-touch] .speed .nitro b { font-size: 1em; }
+.viewport[data-touch] .effects { max-width: 100%; margin-bottom: var(--gap); }
+.viewport[data-touch] .effects:empty { display: none; }
+.viewport[data-touch] .effects span { padding: 2px 4px; }
+.viewport[data-touch] .boost-energy svg { color: var(--ice); }
+.viewport[data-touch] .tilt-indicator { position: static; transform: none; justify-self: center; }
+.mobile-controls :is(.steer-zone, .pedal-zone) {
+  display: grid;
+  grid-template-columns: repeat(2, var(--size));
+  gap: var(--gap);
+}
+.mobile-controls .pedal-zone { justify-self: end; }
+.mobile-controls button {
+  height: var(--size);
+  min-width: 0;
+  padding: 0;
+  background: #04121d;
+  border: 1px solid #ffffff70;
+  border-radius: 12px;
+  font: 700 clamp(14px, 3.6vmin, 20px) var(--font-display);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  box-shadow: inset 0 -3px 0 #0003;
+}
+.mobile-controls :is(.nitro-btn, .throttle-btn) {
+  color: #06121c;
+  background: var(--gold);
+  border-color: #fde68a;
+}
+.mobile-controls :is(.joystick-base, .calibrate-btn, .throttle-btn) {
+  grid-column: span 2;
+  width: 100%;
+}
+.mobile-controls button[data-held] {
+  color: white;
+  background: #156455;
+  border-color: var(--green);
+  box-shadow: inset 0 0 12px #52e2ae66;
+  scale: .96;
+}
+@media (orientation: landscape) {
+  .viewport[data-touch] .hud-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) auto;
+    grid-template-areas: 'score target map';
+  }
+  .viewport[data-touch] .score {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--gap);
+  }
+  .viewport[data-touch] .score > :last-child { grid-column: 1 / -1; }
+  .viewport[data-touch] .condition {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: end;
+    gap: var(--gap);
+  }
+  .viewport[data-touch] .effects { margin: 0; }
+  .mobile-controls .steer-zone { grid-template-columns: repeat(4, var(--size)); }
+  .mobile-controls .pedal-zone { grid-template-columns: repeat(3, var(--size)); }
+  .mobile-controls .throttle-btn { grid-column: auto; }
 }

@@ -169,10 +169,10 @@ export function MobileControls({ mode, onTouch, onHorn, onCalibrate }: Props) {
       </div>
 
       {/* Bottom-right pedals zone */}
-      <div>
+      <div className="pedal-zone">
         <button {...bind('drift')}>ড্রিফট</button>
         <button {...bind('brake')}>ব্রেক</button>
-        <button {...bind('throttle')}>গ্যাস</button>
+        <button className="throttle-btn" {...bind('throttle')}>গ্যাস</button>
       </div>
     </div>
   );

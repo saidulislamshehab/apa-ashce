@@ -56,6 +56,7 @@ export interface EngineStartParams {
 
 export class GameEngine {
   private container: HTMLElement;
+  private sceneResize?: ResizeObserver;
   private callbacks: EngineCallbacks;
   private params: EngineStartParams;
 
@@ -269,11 +270,10 @@ export class GameEngine {
       },
     );
 
-    window.addEventListener('resize', this.handleResize);
-    window.addEventListener('orientationchange', this.handleResize);
+    this.sceneResize = new ResizeObserver(this.handleResize);
+    this.sceneResize.observe(this.container);
     window.addEventListener('touchend', this.unlockAudio);
     window.addEventListener('keydown', this.unlockAudio);
-    window.visualViewport?.addEventListener('resize', this.handleResize);
 
     this.callbacks.onStage(5);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -1084,9 +1084,7 @@ export class GameEngine {
   dispose(): void {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
-    window.removeEventListener('resize', this.handleResize);
-    window.removeEventListener('orientationchange', this.handleResize);
-    window.visualViewport?.removeEventListener('resize', this.handleResize);
+    this.sceneResize?.disconnect();
     window.removeEventListener('touchend', this.unlockAudio);
     window.removeEventListener('keydown', this.unlockAudio);
     this.input.detach();

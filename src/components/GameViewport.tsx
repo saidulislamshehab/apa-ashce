@@ -30,44 +30,41 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
   const container = useRef<HTMLDivElement>(null);
   const engine = useRef<GameEngine | null>(null);
   const { screen, settings, selectedMissionId, setScreen } = useGameStore();
-  const { bn, t } = useLanguage();
+  const { bn } = useLanguage();
   const [stage, setStage] = useState(0);
   const [count, setCount] = useState(4);
   const touch = touchDevice;
-  const [isPortrait, setIsPortrait] = useState(() => innerHeight > innerWidth);
+  const viewport = useRef<HTMLDivElement>(null);
   const mission = getMissionById(selectedMissionId);
   const drive = useCallback((input: Parameters<GameEngine['setTouchInput']>[0]) => {
     engine.current?.setTouchInput(input);
   }, []);
 
   useEffect(() => {
-    const updateOrientation = () => setIsPortrait(innerHeight > innerWidth);
-    const resize = new ResizeObserver(updateOrientation);
-    if (container.current) resize.observe(container.current);
+    const visualViewport = touch ? window.visualViewport : null;
+    const syncHeight = () => {
+      if (visualViewport) viewport.current?.style.setProperty('--visible-height', visualViewport.height + 'px');
+    };
+    syncHeight();
+    visualViewport?.addEventListener('resize', syncHeight);
     const hide = (event: Event) => {
       if ((document.hidden || event.type === 'pagehide') && useGameStore.getState().screen === 'playing') setScreen('paused');
     };
-    window.addEventListener('resize', updateOrientation);
-    window.addEventListener('orientationchange', updateOrientation);
     const gestures = (event: Event) => {
       if (event.cancelable && useGameStore.getState().screen === 'playing') event.preventDefault();
     };
     document.addEventListener('gesturestart', gestures, {passive: false});
     document.addEventListener('gesturechange', gestures, {passive: false});
     window.addEventListener('pagehide', hide);
-    window.visualViewport?.addEventListener('resize', updateOrientation);
     document.addEventListener('visibilitychange', hide);
     return () => {
-      resize.disconnect();
-      window.removeEventListener('resize', updateOrientation);
-      window.removeEventListener('orientationchange', updateOrientation);
+      visualViewport?.removeEventListener('resize', syncHeight);
       document.removeEventListener('gesturestart', gestures);
       document.removeEventListener('gesturechange', gestures);
       window.removeEventListener('pagehide', hide);
-      window.visualViewport?.removeEventListener('resize', updateOrientation);
       document.removeEventListener('visibilitychange', hide);
     };
-  }, [setScreen]);
+  }, [setScreen, touch]);
   useEffect(() => {
     let active = true;
     useHud.setState({ snapshot: null });
@@ -136,7 +133,7 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
     <div
       className="viewport"
       data-touch={touch || undefined}
-      data-orientation={isPortrait ? 'portrait' : 'landscape'}
+      ref={viewport}
     >
       <div className="scene" ref={container} />
       {screen === 'playing' &&
@@ -167,8 +164,7 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
             )}
           </div>
         ) : (
-          <>
-            <HudOverlay onPause={() => setScreen('paused')} />
+          <HudOverlay onPause={() => setScreen('paused')}>
             {touch && (
               <MobileControls
                 mode={settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch')}
@@ -177,7 +173,7 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
                 onCalibrate={() => engine.current?.calibrateTilt() ?? false}
               />
             )}
-          </>
+          </HudOverlay>
         ))}
     </div>
   );

@@ -1,0 +1,211 @@
+{
+  "chromium": "153.0.8010.12",
+  "projection": [
+    {
+      "viewport": [
+        320,
+        568
+      ],
+      "vehicleInCanvas": {
+        "left": 115.32075560255433,
+        "right": 169.88662546149038,
+        "top": 134.97622080081442,
+        "bottom": 241.67155614748654,
+        "width": 320,
+        "height": 292.96875,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        360,
+        640
+      ],
+      "vehicleInCanvas": {
+        "left": 120.6079420607082,
+        "right": 189.76526034938607,
+        "top": 170.65579519658647,
+        "bottom": 302.1980133210044,
+        "width": 360,
+        "height": 364.1875,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        375,
+        667
+      ],
+      "vehicleInCanvas": {
+        "left": 123.44419467504488,
+        "right": 196.73953440071287,
+        "top": 182.03199059988606,
+        "bottom": 320.34683511630436,
+        "width": 375,
+        "height": 386.46875,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "vehicleInCanvas": {
+        "left": 122.89871706801023,
+        "right": 205.1157960148595,
+        "top": 278.15019732957205,
+        "bottom": 434.5905885253765,
+        "width": 390,
+        "height": 553.859375,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        430,
+        932
+      ],
+      "vehicleInCanvas": {
+        "left": 134.1167195716388,
+        "right": 224.45512077313654,
+        "top": 308.93023939883943,
+        "bottom": 477.4745425217913,
+        "width": 430,
+        "height": 614.6875,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        768,
+        1024
+      ],
+      "vehicleInCanvas": {
+        "left": 268.09968331582627,
+        "right": 392.21101194336353,
+        "top": 271.3164112811839,
+        "bottom": 494.24441014633425,
+        "width": 768,
+        "height": 590.21875,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        1024,
+        768
+      ],
+      "vehicleInCanvas": {
+        "left": 411.6690635930623,
+        "right": 517.2050364392854,
+        "top": 220.73769378378546,
+        "bottom": 410.66449835333583,
+        "width": 1024,
+        "height": 481.890625,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "vehicleInCanvas": {
+        "left": 381.1623885381855,
+        "right": 422.35272638357515,
+        "top": 84.23486418424798,
+        "bottom": 156.49958529467352,
+        "width": 844,
+        "height": 183.765625,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        568,
+        320
+      ],
+      "vehicleInCanvas": {
+        "left": 255.4305134785448,
+        "right": 283.5118023928965,
+        "top": 56.58065514360246,
+        "bottom": 104.8979364580045,
+        "width": 568,
+        "height": 123.34375,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        320,
+        460
+      ],
+      "vehicleInCanvas": {
+        "left": 121.42147328403783,
+        "right": 158.95494986689366,
+        "top": 74.6517649346341,
+        "bottom": 138.7026493016148,
+        "width": 320,
+        "height": 162.78125,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        600
+      ],
+      "variant": "toolbars",
+      "vehicleInCanvas": {
+        "left": 127.2630309007689,
+        "right": 193.32078426670867,
+        "top": 130.56606666616293,
+        "bottom": 242.88598622052248,
+        "width": 390,
+        "height": 284.765625,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        726
+      ],
+      "variant": "safe-area",
+      "vehicleInCanvas": {
+        "left": 116.32653414523197,
+        "right": 192.9334092138086,
+        "top": 151.16188645378728,
+        "bottom": 281.58892951458284,
+        "width": 390,
+        "height": 329.765625,
+        "aspectError": 0
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "variant": "restored",
+      "vehicleInCanvas": {
+        "left": 103.29372995572984,
+        "right": 194.2095374105944,
+        "top": 263.99786470972134,
+        "bottom": 421.46138626547236,
+        "width": 390,
+        "height": 528.765625,
+        "aspectError": 0
+      }
+    }
+  ],
+  "multiTouch": "pass",
+  "horn": "pass",
+  "joystick": "pass",
+  "tiltCalibrationButton": "pass",
+  "pauseResume": "pass",
+  "desktopKeyboard": "pass",
+  "denseHudFixture": "pass",
+  "independentVisualViewportResize": "pass"
+}
