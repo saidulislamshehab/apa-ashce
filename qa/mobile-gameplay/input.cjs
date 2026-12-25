@@ -1,11 +1,12 @@
 // Run against the local Vite dev server to observe the live engine without shipping test hooks.
 // node input.cjs http://127.0.0.1:5196
 const { chromium } = require('playwright');
+const { PNG } = require('playwright-core/lib/utilsBundle');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { cases, enterGame, measure } = require('./layout.cjs');
-const dir = path.join(__dirname, 'after');
+const { cases, enterGame, measure, applyInsets } = require('./layout.cjs');
+const dir = path.join(__dirname, 'overlay');
 
 async function observeGame(page) {
   await page.evaluate(async () => {
@@ -19,12 +20,44 @@ async function observeGame(page) {
   });
 }
 
+async function checkSceneThroughButtons(page) {
+  await page.evaluate(() => game.setPaused(true));
+  const controls = page.locator('.mobile-controls');
+  const buttons = await controls.locator('button').evaluateAll(els => els.map(el => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    const color = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+    return { name: el.getAttribute('aria-label') || el.textContent, x, y, width, height, color };
+  }));
+  const visible = PNG.sync.read(await page.screenshot());
+  await controls.evaluate(el => { el.style.visibility = 'hidden'; });
+  const road = PNG.sync.read(await page.screenshot());
+  await controls.evaluate(el => { el.style.visibility = ''; });
+  await page.evaluate(() => game.setPaused(false));
+  return buttons.map(({ name, x, y, width, height, color }) => {
+    let samples = 0, matches = 0;
+    for (let dx = .2; dx <= .8; dx += .04) {
+      for (const dy of [.18, .82]) {
+        const pixel = (Math.floor(y + height * dy) * road.width + Math.floor(x + width * dx)) * 4;
+        const matchesBlend = color.slice(0, 3).every((channel, i) => {
+          const blended = channel * color[3] + road.data[pixel + i] * (1 - color[3]);
+          return Math.abs(visible.data[pixel + i] - blended) <= 3;
+        });
+        samples++;
+        if (matchesBlend) matches++;
+      }
+    }
+    assert.ok(matches / samples > .9, name + ' did not composite over the game frame');
+    return { name, alpha: color[3], matches, samples };
+  });
+}
+
 function projectVehicle() {
   const { camera, playerVisual } = window.game;
   const scene = document.querySelector('.scene');
   const canvas = scene.querySelector('canvas').getBoundingClientRect();
   const xs = [], ys = [];
   playerVisual.group.traverseVisible(mesh => {
+    if (mesh.material?.transparent) return; // Exclude headlight beams and exhaust.
     const vertices = mesh.geometry?.getAttribute('position');
     if (!vertices) return;
     const v = mesh.position.clone();
@@ -34,8 +67,15 @@ function projectVehicle() {
       ys.push((1 - v.y) * canvas.height / 2);
     }
   });
+  const body = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  const coveredBy = [];
+  for (const el of document.querySelectorAll('.mobile-controls button, .joystick-base, .hud section, .map, .right-top button, .effects span, .notice, .tilt-indicator')) {
+    const r = el.getBoundingClientRect();
+    if (r.left < body.right && r.right > body.left && r.top < body.bottom && r.bottom > body.top)
+      coveredBy.push(el.className || el.getAttribute('aria-label') || el.textContent);
+  }
   return {
-    left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys),
+    ...body, coveredBy,
     width: canvas.width, height: canvas.height, aspectError: Math.abs(camera.aspect - scene.clientWidth / scene.clientHeight),
   };
 }
@@ -58,16 +98,19 @@ async function main() {
     const cdp = await page.context().newCDPSession(page);
     const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     const projection = [];
+    const blends = [];
     for (const [width, height, variant] of cases) {
       await page.setViewportSize({ width, height });
-      const inset = variant === 'safe-area' ? await page.addStyleTag({
-        content: ':root { --top: 47px; --bottom: 34px; --left: 4px; --right: 4px }',
-      }) : null;
+      const inset = await applyInsets(page, variant);
       await page.waitForTimeout(250);
       const car = await page.evaluate(projectVehicle);
       assert.ok(car.aspectError < 0.01 && car.left >= 0 && car.top >= 0 && car.right <= car.width &&
         car.bottom <= car.height && car.right - car.left > 5 && car.bottom - car.top > 5, JSON.stringify(car));
+      assert.deepEqual(car.coveredBy, [], width + 'x' + height + ' ' + JSON.stringify(car));
       projection.push({ viewport: [width, height], variant, vehicleInCanvas: car });
+      if ((!variant && width === 390) || width === 844 || width === 768) {
+        blends.push({ viewport: [width, height], buttons: await checkSceneThroughButtons(page) });
+      }
       const points = await page.locator('.mobile-controls button').evaluateAll(els => els.map((el, i) => {
         const r = el.getBoundingClientRect();
         return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: i + 1 };
@@ -78,6 +121,11 @@ async function main() {
         const s = game.input.read();
         return s.left && s.throttle && s.nitro;
       });
+      await page.waitForTimeout(180);
+      assert.equal(await page.evaluate(() => game.input.read().left && game.input.read().throttle && game.input.read().nitro), true);
+      const pressedColors = await page.locator('button[data-held]').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
+      assert.equal(pressedColors.length, 3);
+      assert.ok(pressedColors.every(c => c.endsWith(', 0.4)')));
       await page.evaluate(() => { releases.length = 0; });
       await touch('touchEnd', []);
       assert.deepEqual(await page.evaluate(() => releases), [2, 1, 0]);
@@ -153,8 +201,9 @@ async function main() {
     await desktop.keyboard.up('ArrowUp');
     await desktop.keyboard.up('ArrowRight');
     await desktop.waitForFunction(() => !Object.values(game.input.read()).some(Boolean));
+    fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'input-results.json'), JSON.stringify({
-      chromium: browser.version(), projection, multiTouch: 'pass', horn: 'pass', joystick: 'pass',
+      chromium: browser.version(), projection, blends, multiTouch: 'pass', horn: 'pass', joystick: 'pass',
       tiltCalibrationButton: 'pass', pauseResume: 'pass', desktopKeyboard: 'pass',
       denseHudFixture: 'pass', independentVisualViewportResize: 'pass',
     }, null, 2) + '\n');

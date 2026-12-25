@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Pause, Shield, Zap, Compass, Radar, Fuel, Timer, Crosshair, ChevronsUp } from 'lucide-react';
 import { useGameStore, useHud } from '../store/useGameStore';
 import { getMissionById } from '../data/missions';
@@ -6,7 +6,11 @@ import { toBnDigits } from '../data/locales';
 import { Meter, useLanguage } from './UI';
 import { touchDevice } from '../game/engine/GraphicsConfig';
 
-export function HudOverlay({ onPause, children }: { onPause: () => void; children?: ReactNode }) {
+export function HudOverlay({ onPause, deckRef, children }: {
+  onPause: () => void;
+  deckRef?: Ref<HTMLDivElement>;
+  children?: ReactNode;
+}) {
   const h = useHud((s) => s.snapshot);
   const { bn, t } = useLanguage();
   const fps = useGameStore((s) => s.settings.showFps);
@@ -88,7 +92,7 @@ export function HudOverlay({ onPause, children }: { onPause: () => void; childre
           </div>
         )}
       </div>
-      <div className="drive-deck">
+      <div className="drive-deck" ref={deckRef}>
         {h.steeringMode === 'tilt' && (
           <div
             className={'tilt-indicator' + (h.tiltConnected ? ' connected' : '')}

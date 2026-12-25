@@ -57,6 +57,7 @@ export interface EngineStartParams {
 export class GameEngine {
   private container: HTMLElement;
   private sceneResize?: ResizeObserver;
+  private controlDeck: HTMLElement | null = null;
   private callbacks: EngineCallbacks;
   private params: EngineStartParams;
 
@@ -330,12 +331,27 @@ export class GameEngine {
   }
 
   private budget!: RenderBudget;
+  setControlDeck(deck: HTMLElement | null): void {
+    if (this.controlDeck) this.sceneResize?.unobserve(this.controlDeck);
+    this.controlDeck = deck;
+    if (deck) this.sceneResize?.observe(deck);
+  }
+
   private handleResize = (): void => {
     if (!this.renderer || !this.camera) return;
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    if (this.controlDeck && h > w) {
+      // Frame the chase in the area above the thumbs, then extend that same
+      // perspective to the bottom edge so the road continues under the controls.
+      const deckHeight = this.controlDeck.offsetHeight;
+      this.camera.zoom = Math.max(1, h - deckHeight) / h;
+      this.camera.setViewOffset(w, h, 0, deckHeight / 2, w, h);
+    } else {
+      this.camera.zoom = 1;
+      this.camera.clearViewOffset();
+    }
     this.renderer.setDrawingBufferSize(w,h,this.budget.ratio(w,h));
     if (this.paused && this.ready) this.renderer.render(this.scene,this.camera);
   };

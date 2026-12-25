@@ -39,6 +39,9 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
   const drive = useCallback((input: Parameters<GameEngine['setTouchInput']>[0]) => {
     engine.current?.setTouchInput(input);
   }, []);
+  const bindControlDeck = useCallback((deck: HTMLDivElement | null) => {
+    engine.current?.setControlDeck(deck);
+  }, []);
 
   useEffect(() => {
     const visualViewport = touch ? window.visualViewport : null;
@@ -164,7 +167,7 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
             )}
           </div>
         ) : (
-          <HudOverlay onPause={() => setScreen('paused')}>
+          <HudOverlay onPause={() => setScreen('paused')} deckRef={touch ? bindControlDeck : undefined}>
             {touch && (
               <MobileControls
                 mode={settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch')}
