@@ -178,11 +178,7 @@ export const useGameStore = create<GameStoreState>()(
         } else if (mode === 'endless') {
           chosenMission = 'endless';
         }
-        const shouldShowIntro =
-          !skipIntro &&
-          !(state.hasSeenIntro && state.settings.skipIntros) &&
-          mode === 'campaign' &&
-          chosenMission === 'mission_01';
+        const shouldShowIntro = !skipIntro && (mode === 'campaign' || mode === 'endless');
         set({
           cinematicCountdown: false,
           activeMode: mode,
