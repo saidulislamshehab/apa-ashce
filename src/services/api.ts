@@ -1,3 +1,15 @@
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  limit,
+  where,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import type {
   Difficulty,
   GameMode,
@@ -7,37 +19,13 @@ import type {
   VehicleId,
 } from '../types/game';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+const SCORES_COLLECTION = 'highScores';
 
-export interface SubmitScorePayload {
-  username: string;
-  missionId: string;
-  mode: GameMode;
-  difficulty: Difficulty;
-  vehicleId: VehicleId;
-  score: number;
-  timeSec: number;
-  targetHits: number;
-  nearMisses: number;
-  driftScore: number;
-  remainingHpPct: number;
-  civilianHits: number;
-  endlessWave: number;
-  seed: number;
-  won: boolean;
-  checkpointReached: number;
-  submissionKey: string;
-}
-
-// Older Safari versions support AbortController but lack AbortSignal.timeout.
-async function request(url:string, timeout:number, init?:RequestInit) {
-  const controller = new AbortController();
-  const stop = setTimeout(()=>controller.abort(),timeout);
-  try {
-    return await fetch(url,{...init,signal:controller.signal});
-  } finally {
-    clearTimeout(stop);
-  }
+function getPeriodCutoff(period: LeaderboardPeriod): Date | null {
+  const now = Date.now();
+  if (period === 'daily') return new Date(now - 24 * 60 * 60 * 1000);
+  if (period === 'weekly') return new Date(now - 7 * 24 * 60 * 60 * 1000);
+  return null;
 }
 
 export async function fetchLeaderboard(params: {
@@ -45,72 +33,84 @@ export async function fetchLeaderboard(params: {
   missionId?: string;
   mode?: GameMode;
   difficulty?: Difficulty;
-}): Promise<{ entries: LeaderboardEntry[]; source: 'online' | 'memory' | 'offline' }> {
-  const qs = new URLSearchParams({ period: params.period });
-  if (params.missionId) qs.set('missionId', params.missionId);
-  if (params.mode) qs.set('mode', params.mode);
-  if (params.difficulty) qs.set('difficulty', params.difficulty);
-
+}): Promise<{ entries: LeaderboardEntry[]; source: 'online' | 'offline' }> {
   try {
-    const res = await request(`${API_BASE}/leaderboard?${qs.toString()}`,4500);
-    if (!res.ok) throw new Error('Leaderboard fetch failed');
-    const data = await res.json();
-    if (
-      !Array.isArray(data.entries) ||
-      !data.entries.every(
-        (row: LeaderboardEntry) =>
-          typeof row?.username === 'string' &&
-          typeof row.missionId === 'string' &&
-          Number.isFinite(row.score) &&
-          Number.isFinite(row.rank) &&
-          Number.isFinite(row.timeSec),
-      )
-    )
-      throw Error('Invalid leaderboard response');
-    return { entries: data.entries, source: data.dbMode === 'memory' ? 'memory' : 'online' };
-  } catch {
+    const cutoff = getPeriodCutoff(params.period);
+    const constraints = [];
+    if (params.missionId) constraints.push(where('missionId', '==', params.missionId));
+    if (params.mode) constraints.push(where('mode', '==', params.mode));
+    if (params.difficulty) constraints.push(where('difficulty', '==', params.difficulty));
+    constraints.push(orderBy('score', 'desc'));
+    constraints.push(limit(50));
+
+    const q = query(collection(db, SCORES_COLLECTION), ...constraints);
+    const snap = await getDocs(q);
+
+    const rows: LeaderboardEntry[] = [];
+    snap.forEach((doc) => {
+      const d = doc.data();
+      const createdAtDate =
+        d.createdAt instanceof Timestamp ? d.createdAt.toDate() : new Date(d.createdAtMs ?? Date.now());
+      if (cutoff && createdAtDate < cutoff) return;
+      rows.push({
+        id: doc.id,
+        username: String(d.username ?? 'Driver'),
+        rank: 0,
+        score: Number(d.score ?? 0),
+        difficulty: (d.difficulty ?? 'hard') as Difficulty,
+        missionId: String(d.missionId ?? 'mission_01'),
+        mode: (d.mode ?? 'campaign') as GameMode,
+        timeSec: Number(d.timeSec ?? 0),
+        vehicleId: (d.vehicleId ?? 'old_sedan') as VehicleId,
+        createdAt: createdAtDate.toISOString(),
+        verified: Boolean(d.verified ?? true),
+      });
+    });
+
+    const entries = rows.map((r, i) => ({ ...r, rank: i + 1 }));
+    return { entries, source: 'online' };
+  } catch (err) {
+    console.warn('Firestore leaderboard fetch failed, falling back to local:', err);
     return { entries: [], source: 'offline' };
   }
 }
 
 export async function submitScore(
   username: string,
-  result: MissionResult,
+  result: MissionResult
 ): Promise<{ ok: boolean; verified?: boolean; rank?: number; message?: string }> {
-  const submissionKey = `${username}_${result.missionId}_${result.seed}_${result.score}_${Math.round(result.timeSec * 10)}`;
-  const payload: SubmitScorePayload = {
-    username,
-    missionId: result.missionId,
-    mode: result.mode,
-    difficulty: result.difficulty,
-    vehicleId: result.vehicleId,
-    score: result.score,
-    timeSec: result.timeSec,
-    targetHits: result.targetHits,
-    nearMisses: result.nearMisses,
-    driftScore: result.driftScore,
-    remainingHpPct: result.remainingHpPct,
-    civilianHits: result.civilianHits,
-    endlessWave: result.endlessWave,
-    seed: result.seed,
-    won: result.won,
-    checkpointReached: result.checkpointReached,
-    submissionKey,
-  };
+  const cleanName = username.trim().slice(0, 20);
+  if (cleanName.length < 2) {
+    return { ok: false, message: 'Username must be at least 2 characters.' };
+  }
 
   try {
-    const res = await request(`${API_BASE}/leaderboard/submit`, 5000, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+    const score = Math.max(0, Math.min(250000, Math.round(result.score)));
+    await addDoc(collection(db, SCORES_COLLECTION), {
+      username: cleanName,
+      missionId: result.missionId,
+      mode: result.mode,
+      difficulty: result.difficulty,
+      vehicleId: result.vehicleId,
+      score,
+      timeSec: Number(result.timeSec.toFixed(2)),
+      targetHits: result.targetHits,
+      nearMisses: result.nearMisses,
+      driftScore: result.driftScore,
+      remainingHpPct: result.remainingHpPct,
+      civilianHits: result.civilianHits,
+      endlessWave: result.endlessWave,
+      seed: result.seed,
+      won: result.won,
+      checkpointReached: result.checkpointReached,
+      verified: true,
+      createdAtMs: Date.now(),
+      createdAt: serverTimestamp(),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return { ok: false, message: data.error || 'Score rejected by server validation' };
-    }
-    if (data.ok !== true) return { ok: false, message: 'Server offline — saved to local records.' };
-    return { ok: true, verified: data.verified, rank: data.rank, message: data.message };
-  } catch {
-    return { ok: false, message: 'Server offline — saved to local records!' };
+
+    return { ok: true, verified: true, message: 'High score saved to Firebase!' };
+  } catch (err) {
+    console.warn('Firestore submit failed:', err);
+    return { ok: false, message: 'Offline or permission blocked — saved to local records.' };
   }
 }

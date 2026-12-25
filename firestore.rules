@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: highScores
+// Document ID: auto-generated or client-assigned scoreId
+// Access: Public read (global leaderboard), public create with strict
+//         validation (anonymous arcade score submission), immutable
+//         (no updates or deletes allowed).
+// Fields:
+//   - username: string (required, length 2..20) - player display name
+//   - missionId: string (required, length 3..40) - mission identifier
+//   - mode: string (required, enum: ['campaign', 'endless', 'daily']) - game mode
+//   - difficulty: string (required, enum: ['hard', 'extreme', 'nightmare']) - difficulty tier
+//   - vehicleId: string (required, length 2..30) - vehicle identifier
+//   - score: number (required, 0 <= score <= 250000) - final score
+//   - timeSec: number (required, 0 <= timeSec <= 3600) - run duration in seconds
+//   - won: bool (required) - whether the player won the run
+//   - createdAt: timestamp (required, must equal request.time) - server timestamp
+//   - createdAtMs: number (required) - client/numeric epoch timestamp in ms
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate that the document contains all required fields
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate a string field's type and inclusive length bounds
+    function isValidString(value, minLen, maxLen) {
+      return value is string &&
+             value.size() >= minLen &&
+             value.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Strict validator for highScores documents (create-only, immutable)
+    function isValidHighScore(data) {
+      let allowedFields = [
+        'username',
+        'missionId',
+        'mode',
+        'difficulty',
+        'vehicleId',
+        'score',
+        'timeSec',
+        'won',
+        'createdAt',
+        'createdAtMs'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedFields) &&
+             hasRequiredFields(data, allowedFields) &&
+             isValidString(data.username, 2, 20) &&
+             isValidString(data.missionId, 3, 40) &&
+             data.mode in ['campaign', 'endless', 'daily'] &&
+             data.difficulty in ['hard', 'extreme', 'nightmare'] &&
+             isValidString(data.vehicleId, 2, 30) &&
+             data.score is number && data.score >= 0 && data.score <= 250000 &&
+             data.timeSec is number && data.timeSec >= 0 && data.timeSec <= 3600 &&
+             data.won is bool &&
+             data.createdAt is timestamp && data.createdAt == request.time &&
+             data.createdAtMs is number;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /highScores/{scoreId} {
+      // Public read for the global arcade leaderboard
+      allow read: if true;
+
+      // Public create with strict schema, type, enum, length, range, and timestamp validation
+      allow create: if isValidHighScore(request.resource.data);
+
+      // Submitted scores are immutable
+      allow update, delete: if false;
+    }
+
+    // Default deny all other collections and documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
