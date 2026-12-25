@@ -128,7 +128,7 @@ All 3D visuals and SFX work out of the box using procedural Three.js geometry an
 | Horn | `H` | Speaker button |
 | Pause | `Esc` | Pause button |
 
----
+--
 
 ## Deployment
 
