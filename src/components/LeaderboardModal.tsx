@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Trophy, RefreshCw } from 'lucide-react';
 import { CAMPAIGN_MISSIONS } from '../data/missions';
 import { useGameStore } from '../store/useGameStore';
-import { fetchLeaderboard } from '../services/api';
+import { subscribeLeaderboard } from '../services/api';
 import type { LeaderboardEntry, LeaderboardPeriod } from '../types/game';
 import { Panel, CopyScore, useLanguage } from './UI';
 export function LeaderboardModal() {
@@ -14,23 +14,26 @@ export function LeaderboardModal() {
   const [source, setSource] = useState<'online' | 'memory' | 'offline' | 'loading'>('loading');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   useEffect(() => {
-    let active = true;
     setSource('loading');
-    fetchLeaderboard({ period, missionId: mission }).then((data) => {
-      if (!active) return;
-      setSource(data.source);
-      const cutoff = period === 'all_time' ? 0 : Date.now() - (period === 'weekly' ? 7 : 1) * 86400000;
-      setEntries(
-        data.source !== 'offline'
-          ? data.entries
-          : localLeaderboard
-              .filter((e) => (!mission || e.missionId === mission) && Date.parse(e.createdAt) >= cutoff)
-              .sort((a, b) => b.score - a.score || a.timeSec - b.timeSec)
-              .map((e, i) => ({ ...e, rank: i + 1, verified: false })),
-      );
-    });
+    const cutoff = period === 'all_time' ? 0 : Date.now() - (period === 'weekly' ? 7 : 1) * 86400000;
+    const unsubscribe = subscribeLeaderboard(
+      { period, missionId: mission || undefined },
+      (liveEntries) => {
+        setSource('online');
+        setEntries(liveEntries);
+      },
+      () => {
+        setSource('offline');
+        setEntries(
+          localLeaderboard
+            .filter((e) => (!mission || e.missionId === mission) && Date.parse(e.createdAt) >= cutoff)
+            .sort((a, b) => b.score - a.score || a.timeSec - b.timeSec)
+            .map((e, i) => ({ ...e, rank: i + 1, verified: false })),
+        );
+      },
+    );
     return () => {
-      active = false;
+      unsubscribe();
     };
   }, [period, mission, attempt, localLeaderboard]);
   const top = entries[0];

@@ -11,6 +11,7 @@ import type {
   VehicleId,
 } from '../types/game';
 import { CAMPAIGN_MISSIONS, getDailyChallengeMission } from '../data/missions';
+import { submitScore } from '../services/api';
 
 // High-frequency snapshots must never enter the persisted store.
 export const useHud = create<{ snapshot: HudSnapshot | null }>(() => ({ snapshot: null }));
@@ -391,6 +392,11 @@ export const useGameStore = create<GameStoreState>()(
           newlyUnlockedVehicles: Array.from(new Set([...result.newlyUnlockedVehicles, ...newVeh])),
           isPersonalBest,
         };
+
+        // Auto-save high scores directly to Firebase Firestore for everyone
+        if (enrichedResult.score > 0) {
+          void submitScore(s.username || 'DhakaDrifter', enrichedResult);
+        }
 
         set({
           completedMissions: completed,

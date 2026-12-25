@@ -2,6 +2,7 @@ import {
   collection,
   addDoc,
   getDocs,
+  onSnapshot,
   query,
   orderBy,
   limit,
@@ -26,6 +27,64 @@ function getPeriodCutoff(period: LeaderboardPeriod): Date | null {
   if (period === 'daily') return new Date(now - 24 * 60 * 60 * 1000);
   if (period === 'weekly') return new Date(now - 7 * 24 * 60 * 60 * 1000);
   return null;
+}
+
+function mapSnapshot(
+  snap: { forEach: (cb: (doc: { id: string; data: () => Record<string, unknown> }) => void) => void },
+  cutoff: Date | null
+): LeaderboardEntry[] {
+  const rows: LeaderboardEntry[] = [];
+  snap.forEach((doc) => {
+    const d = doc.data();
+    const createdAtDate =
+      d.createdAt instanceof Timestamp ? d.createdAt.toDate() : new Date(Number(d.createdAtMs ?? Date.now()));
+    if (cutoff && createdAtDate < cutoff) return;
+    rows.push({
+      id: doc.id,
+      username: String(d.username ?? 'Driver'),
+      rank: 0,
+      score: Number(d.score ?? 0),
+      difficulty: (d.difficulty ?? 'hard') as Difficulty,
+      missionId: String(d.missionId ?? 'mission_01'),
+      mode: (d.mode ?? 'campaign') as GameMode,
+      timeSec: Number(d.timeSec ?? 0),
+      vehicleId: (d.vehicleId ?? 'old_sedan') as VehicleId,
+      createdAt: createdAtDate.toISOString(),
+      verified: Boolean(d.verified ?? true),
+    });
+  });
+  return rows.map((r, i) => ({ ...r, rank: i + 1 }));
+}
+
+export function subscribeLeaderboard(
+  params: {
+    period: LeaderboardPeriod;
+    missionId?: string;
+    mode?: GameMode;
+    difficulty?: Difficulty;
+  },
+  onUpdate: (entries: LeaderboardEntry[]) => void,
+  onError: () => void
+): () => void {
+  const cutoff = getPeriodCutoff(params.period);
+  const constraints = [];
+  if (params.missionId) constraints.push(where('missionId', '==', params.missionId));
+  if (params.mode) constraints.push(where('mode', '==', params.mode));
+  if (params.difficulty) constraints.push(where('difficulty', '==', params.difficulty));
+  constraints.push(orderBy('score', 'desc'));
+  constraints.push(limit(50));
+
+  const q = query(collection(db, SCORES_COLLECTION), ...constraints);
+  return onSnapshot(
+    q,
+    (snap) => {
+      onUpdate(mapSnapshot(snap, cutoff));
+    },
+    (err) => {
+      console.warn('Firestore realtime leaderboard error:', err);
+      onError();
+    }
+  );
 }
 
 export async function fetchLeaderboard(params: {
