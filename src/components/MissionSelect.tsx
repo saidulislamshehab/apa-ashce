@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, CheckCircle2, Timer, X, Lock } from 'lucide-react';
+import { Play, CheckCircle2, Timer, X } from 'lucide-react';
 import { CAMPAIGN_MISSIONS, SECRET_MISSION } from '../data/missions';
 import { DIFFICULTY_MULTIPLIERS } from '../game/systems/ScoringSystem';
 import { DIFFICULTY_CONFIG, getDifficultyConfig } from '../game/config/difficultyConfig';
@@ -49,8 +49,7 @@ export function MissionSelect() {
       <div className="routes">
         {missions.map((m, i) => {
           const best = s.completedMissions[m.id];
-          const prevMission = i > 0 ? missions[i - 1] : null;
-          const isUnlocked = !prevMission || (s.completedMissions[prevMission.id]?.stars ?? 0) >= 1;
+          const isUnlocked = true;
           return (
             <button
               className="route"
@@ -74,32 +73,16 @@ export function MissionSelect() {
                 }}
               >
                 <b>{String(m.number).padStart(2, '0')}</b>
-                {isUnlocked ? (
-                  <Stars count={best?.stars ?? 0} />
-                ) : (
-                  <span className="stars" style={{ color: '#ffe07d' }}>
-                    <Lock size={15} />
-                  </span>
-                )}
+                <Stars count={best?.stars ?? 0} />
               </span>
               <strong style={{ fontFamily: "'Hind Siliguri', sans-serif", fontSize: '1.15rem', textTransform: 'none', letterSpacing: 0 }}>
                 {bn ? m.titleBn : m.titleEn}
               </strong>
               <small style={{ fontFamily: "'Hind Siliguri', sans-serif", color: '#cfccc8' }}>
-                {!isUnlocked
-                  ? bn
-                    ? `মিশন ${toBnDigits(prevMission.number)}-এ অন্তত ১★ প্রয়োজন`
-                    : `Earn 1★ in Mission ${prevMission.number}`
-                  : bn
-                    ? m.locationBn
-                    : m.locationEn}
+                {bn ? m.locationBn : m.locationEn}
               </small>
               <span className="route-state" style={{ fontFamily: "'Hind Siliguri', sans-serif" }}>
-                {!isUnlocked ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#cfccc8' }}>
-                    <Lock size={14} /> {bn ? 'লকড' : 'Locked'}
-                  </span>
-                ) : best ? (
+                {best ? (
                   <>
                     <CheckCircle2 />
                     {toBnDigits(best.bestScore.toLocaleString())} · {toBnDigits(best.bestTime.toFixed(1))}সে.
