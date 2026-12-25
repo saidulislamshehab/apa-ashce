@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /profile
+Disallow: /settings
+Disallow: /setting
+Disallow: /mission-results
+
+Sitemap: https://apaashce.online/sitemap.xml

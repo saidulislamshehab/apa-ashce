@@ -14,8 +14,8 @@ import { PauseModal } from './components/PauseModal';
 import { ResultModal } from './components/ResultModal';
 import { DailyRewardModal } from './components/DailyRewardModal';
 import { ProfileModal } from './components/ProfileModal';
-import { CreditsPage, PrivacyPage, NotFoundPage } from './components/StaticPages';
-import { navigatePath, normalizePath, resolveRoute, screenToPath } from './app/router';
+import { AboutPage, ContactPage, CreditsPage, PrivacyPage, TermsPage, NotFoundPage } from './components/StaticPages';
+import { applyRouteSeo, navigatePath, normalizePath, resolveRoute, screenToPath } from './app/router';
 
 import { Recovery, RendererBoundary } from './components/Renderer';
 import { lobbyMusic } from './game/systems/LobbyMusicManager';
@@ -27,7 +27,7 @@ export default function App() {
   const inGame = ['playing', 'paused', 'result'].includes(screen);
   const [live, setLive] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [staticView, setStaticView] = useState<'none' | 'credits' | 'privacy' | 'not_found'>('none');
+  const [staticView, setStaticView] = useState<'none' | 'about' | 'contact' | 'credits' | 'privacy' | 'terms' | 'not_found'>('none');
   const hydratedRoute = useRef(false);
 
   const fail = useCallback((reason: unknown) => {
@@ -42,9 +42,16 @@ export default function App() {
         navigatePath(normalized, true);
       }
       const route = resolveRoute(normalized);
-      document.title = route.title;
+      applyRouteSeo(route);
 
-      if (route.view === 'credits' || route.view === 'privacy' || route.view === 'not_found') {
+      if (
+        route.view === 'about' ||
+        route.view === 'contact' ||
+        route.view === 'credits' ||
+        route.view === 'privacy' ||
+        route.view === 'terms' ||
+        route.view === 'not_found'
+      ) {
         setStaticView(route.view);
         setDailyModalOpen(false);
         return;
@@ -88,7 +95,7 @@ export default function App() {
     if (!hydratedRoute.current || staticView !== 'none') return;
     const targetPath = screenToPath(screen, dailyModalOpen);
     navigatePath(targetPath, false);
-    document.title = resolveRoute(targetPath).title;
+    applyRouteSeo(resolveRoute(targetPath));
   }, [screen, dailyModalOpen, staticView]);
 
   function back() {
@@ -151,10 +158,16 @@ export default function App() {
           }}
           back={back}
         />
+      ) : staticView === 'about' ? (
+        <AboutPage onHome={back} />
+      ) : staticView === 'contact' ? (
+        <ContactPage onHome={back} />
       ) : staticView === 'credits' ? (
         <CreditsPage onHome={back} />
       ) : staticView === 'privacy' ? (
         <PrivacyPage onHome={back} />
+      ) : staticView === 'terms' ? (
+        <TermsPage onHome={back} />
       ) : staticView === 'not_found' ? (
         <NotFoundPage onHome={back} />
       ) : (
