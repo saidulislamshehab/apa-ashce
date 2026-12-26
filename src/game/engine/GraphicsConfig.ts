@@ -63,7 +63,9 @@ export function visualPreset(quality: GraphicsQuality) {
   const limit = constrained ? GRAPHICS_PRESETS.low : GRAPHICS_PRESETS.medium;
   return {
     ...base,
-    antialias: false,
+    antialias: touchDevice && base.antialias,
+    pixelRatioCap: touchDevice && quality !== 'low' ? (quality === 'high' ? 2.5 : 2) : base.pixelRatioCap,
+    fogScale: base.fogScale * (touchDevice ? 0.78 : 1),
     shadows: base.shadows && !constrained && quality === 'high',
     shadowMapSize: Math.min(base.shadowMapSize, limit.shadowMapSize),
     maxParticles: Math.min(base.maxParticles, limit.maxParticles),
@@ -76,30 +78,42 @@ export class RenderBudget {
   private elapsed = 0;
   private samples = 0;
   private fastWindows = 0;
+  frameTarget = constrained ? 30 : 60;
+  private recoveryWindows = 0;
   constructor(private cap: number, private resolution: number) {}
 
   ratio(w:number,h:number) {
-    const pixels = constrained ? 640000 : touchDevice ? 1450000 : 4200000;
-    return Math.min(Math.min(devicePixelRatio || 1,this.cap)*this.resolution,Math.sqrt(pixels/(w*h))) * this.scale;
+    const pixels = touchDevice ? (constrained ? 1600000 : 3500000) : constrained ? 640000 : 4200000;
+    const ceiling = Math.min(Math.min(devicePixelRatio || 1, this.cap) * this.resolution, Math.sqrt(pixels / (w * h)));
+    const minimum = touchDevice ? Math.min(ceiling, 0.75 * this.resolution) : 0;
+    return Math.max(minimum, ceiling * this.scale);
   }
 
   // Require sustained headroom before stepping up. Ignore background-tab gaps.
   sample(seconds:number) {
-    if(seconds <= 0 || seconds > .5 || document.hidden) return false;
+    if(seconds <= 0 || seconds > (touchDevice ? 2 : .5) || document.hidden) return false;
     this.elapsed += seconds;
     this.samples++;
     if(this.elapsed < 1.5) return false;
     const fps = this.samples/this.elapsed;
     this.elapsed = this.samples = 0;
     const old = this.scale;
-    const target = constrained && touchDevice ? 30 : 60;
+    const target = touchDevice ? this.frameTarget : 60;
     if(fps < target * .8) {
-      this.scale = Math.max(.55, old - .15);
+      this.scale = Math.max(touchDevice ? .3 : .55, old - .15);
       this.fastWindows = 0;
     } else if(fps >= target * .96 && ++this.fastWindows >= 3) {
       this.scale = Math.min(1, old + .08);
       this.fastWindows = 0;
     } else if(fps < target * .96) this.fastWindows = 0;
+    if (touchDevice) {
+      if (this.scale <= .55 && fps < 46) this.frameTarget = 30;
+      this.recoveryWindows = this.frameTarget === 30 && fps >= 29 && this.scale >= .95 ? this.recoveryWindows + 1 : 0;
+      if (this.recoveryWindows >= 12) {
+        this.frameTarget = 60;
+        this.recoveryWindows = 0;
+      }
+    }
     return old !== this.scale;
   }
 }

@@ -194,6 +194,7 @@ export class GameEngine {
       antialias: preset.antialias,
       powerPreference: 'high-performance',
     });
+    if (touchDevice) this.assets.mobileAnisotropy = Math.max(1, Math.min(constrained ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy()));
     this.renderer.domElement.addEventListener('webglcontextlost', this.onLost);
     this.renderer.setDrawingBufferSize(w,h,this.budget.ratio(w,h));
     const shadows = preset.shadows && this.params.settings.shadows;
@@ -229,6 +230,15 @@ export class GameEngine {
 
     this.playerVisual = this.vehicleFactory.createPlayerVehicle(this.params.vehicleId, model,
       mission.timeOfDay === 'night' || mission.timeOfDay === 'dusk' || mission.timeOfDay === 'morning_fog');
+    if (touchDevice) {
+      this.playerVisual.group.traverse(object => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) {
+          if (material.map) material.map.anisotropy = this.assets.mobileAnisotropy;
+        }
+      });
+    }
     this.scene.add(this.playerVisual.group);
     this.playerX = -mission.roadWidth * 0.14;
     this.playerSpeed = 14;
@@ -321,7 +331,7 @@ export class GameEngine {
     const isNight = mission.timeOfDay === 'night';
     const hemi = new THREE.HemisphereLight(
       isNight ? 0x60a5fa : 0xffffff,
-      isNight ? 0x0f172a : 0x3f6212,
+      isNight ? 0x0f172a : touchDevice ? 0x69635b : 0x3f6212,
       isNight ? 0.85 : 1.05,
     );
     this.scene.add(hemi);
@@ -332,6 +342,13 @@ export class GameEngine {
     );
     sun.position.set(30, 55, 25);
     if (shadows) {
+      if (touchDevice) {
+        this.mobileSun = sun;
+        sun.shadow.normalBias = 0.025;
+        this.scene.add(sun.target);
+        this.renderer.shadowMap.autoUpdate = false;
+        this.renderer.shadowMap.needsUpdate = true;
+      }
       sun.castShadow = true;
       sun.shadow.mapSize.set(mapSize, mapSize);
       sun.shadow.camera.near = 5;
@@ -345,6 +362,8 @@ export class GameEngine {
     this.scene.add(sun);
   }
 
+  private mobileSun?: THREE.DirectionalLight;
+  private lastShadowUpdate = 0;
   private budget!: RenderBudget;
   setControlDeck(deck: HTMLElement | null): void {
     if (this.controlDeck) this.sceneResize?.unobserve(this.controlDeck);
@@ -481,12 +500,19 @@ export class GameEngine {
     }
 
     // Keep simulation ticks independent of display refresh and rendering cost.
-    const interval = 1000 / (constrained ? 30 : 60);
+    const interval = 1000 / (touchDevice ? this.budget.frameTarget : constrained ? 30 : 60);
     if (!touchDevice || now - this.lastDraw >= interval - 0.5) {
       const elapsed = now - this.lastDraw;
       if (this.budget.sample((now - this.lastRenderTime) / 1000)) this.handleResize();
       this.lastRenderTime = now;
       this.lastDraw = elapsed > interval * 2 ? now : this.lastDraw + interval;
+      if (this.mobileSun && now - this.lastShadowUpdate >= 1000 / 30 - 0.5) {
+        const z = Math.round(this.playerZ - 16);
+        this.mobileSun.target.position.z = z;
+        this.mobileSun.position.z = z + 25;
+        this.renderer.shadowMap.needsUpdate = true;
+        this.lastShadowUpdate = now;
+      }
       this.renderer.render(this.scene, this.camera);
       this.fpsFrames++;
     }

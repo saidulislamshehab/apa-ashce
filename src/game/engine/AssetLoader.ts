@@ -6,6 +6,7 @@ import * as THREE from 'three';
  * brick/rickshaw art stripes, and optional GLTF/GLB asset hooks for custom models.
  */
 export class AssetLoader {
+  mobileAnisotropy = 2;
   private signCache = new Map<string, THREE.CanvasTexture>();
   private roadTexture: THREE.CanvasTexture | null = null;
   private ruralRoadTexture: THREE.CanvasTexture | null = null;
@@ -15,7 +16,7 @@ export class AssetLoader {
     if (rural && this.ruralRoadTexture) return this.ruralRoadTexture;
 
     const canvas = document.createElement('canvas');
-    const size = constrained ? 256 : 512;
+    const size = constrained && !touchDevice ? 256 : 512;
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d')!;
     ctx.scale(size / 512,size / 512);
@@ -66,7 +67,7 @@ export class AssetLoader {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = constrained ? 1 : touchDevice ? 2 : 4;
+    tex.anisotropy = touchDevice ? this.mobileAnisotropy : constrained ? 1 : 4;
     if (rural) this.ruralRoadTexture = tex;
     else this.roadTexture = tex;
     return tex;
@@ -96,6 +97,7 @@ export class AssetLoader {
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+    if (touchDevice) tex.anisotropy = this.mobileAnisotropy;
     this.signCache.set(key, tex);
     return tex;
   }
@@ -120,6 +122,7 @@ export class AssetLoader {
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+    if (touchDevice) tex.anisotropy = this.mobileAnisotropy;
     this.signCache.set(key, tex);
     return tex;
   }
