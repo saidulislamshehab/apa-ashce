@@ -109,7 +109,7 @@ export function SettingsModal({ back }: { back?: () => void }) {
     );
   }
 
-  const activeMode: SteeringMode = s.steeringMode ?? (s.tiltSteering ? 'tilt' : 'touch');
+  const activeMode: SteeringMode = s.steeringMode ?? (s.tiltSteering ? 'tilt' : 'joystick');
   const activeSens: TiltSensitivity = s.tiltSensitivity ?? 'medium';
 
   return (
@@ -172,9 +172,9 @@ export function SettingsModal({ back }: { back?: () => void }) {
               value={activeMode}
               onChange={(e) => void selectSteeringMode(e.target.value as SteeringMode)}
             >
+              <option value="joystick">{bn ? 'ভার্চুয়াল জয়স্টিক' : 'Virtual Joystick'}</option>
               <option value="touch">{bn ? 'টাচ বাটন' : 'Touch Steering Buttons'}</option>
               <option value="tilt">{bn ? 'টিল্ট স্টিয়ারিং (জাইরোস্কোপ)' : 'Tilt Steering (Gyroscope)'}</option>
-              <option value="joystick">{bn ? 'ভার্চুয়াল জয়স্টিক' : 'Virtual Joystick'}</option>
             </select>
           </label>
 

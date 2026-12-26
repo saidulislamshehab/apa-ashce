@@ -279,7 +279,7 @@ export class GameEngine {
     this.ghost.resetRecording();
 
     this.input.setTiltSensitivity(this.params.settings.tiltSensitivity ?? 'medium');
-    this.input.setSteeringMode(this.params.settings.steeringMode ?? (this.params.settings.tiltSteering ? 'tilt' : 'touch'));
+    this.input.setSteeringMode(this.params.settings.steeringMode ?? (this.params.settings.tiltSteering ? 'tilt' : 'joystick'));
     this.input.attach(
       () => this.callbacks.onPauseToggle(),
       () => this.triggerHorn(),
@@ -394,7 +394,7 @@ export class GameEngine {
     this.audio.updateSettings(settings);
     this.particles?.setEnabled(settings.effects);
     this.input.setTiltSensitivity(settings.tiltSensitivity ?? 'medium');
-    this.input.setSteeringMode(settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch'));
+    this.input.setSteeringMode(settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'joystick'));
   }
 
   setCameraView(view: CameraView): void {

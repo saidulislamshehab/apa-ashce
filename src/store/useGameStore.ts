@@ -141,7 +141,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   voiceVolume: 0.85,
   muted: false,
   tiltSteering: false,
-  steeringMode: 'touch',
+  steeringMode: 'joystick',
   tiltSensitivity: 'medium',
   showFps: false,
   cameraView: 'close',
@@ -222,7 +222,7 @@ export const useGameStore = create<GameStoreState>()(
           if (partial.steeringMode !== undefined) {
             next.tiltSteering = partial.steeringMode === 'tilt';
           } else if (partial.tiltSteering !== undefined) {
-            next.steeringMode = partial.tiltSteering ? 'tilt' : 'touch';
+            next.steeringMode = partial.tiltSteering ? 'tilt' : 'joystick';
           }
           return { settings: next };
         }),

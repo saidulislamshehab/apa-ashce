@@ -197,7 +197,7 @@ export function GameViewport({ fail }: { fail: (reason: unknown) => void }) {
             >
               {touch && (
                 <MobileControls
-                  mode={settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'touch')}
+                  mode={settings.steeringMode ?? (settings.tiltSteering ? 'tilt' : 'joystick')}
                   onTouch={drive}
                   onHorn={() => engine.current?.triggerHorn()}
                   onCalibrate={() => engine.current?.calibrateTilt() ?? false}

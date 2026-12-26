@@ -23,7 +23,7 @@ export class InputManager {
     drift: false,
     nitro: false,
   };
-  private steeringMode: SteeringMode = 'touch';
+  private steeringMode: SteeringMode = 'joystick';
   private joystickSteer = 0;
   private onPauseToggle?: () => void;
   private onHorn?: () => void;
@@ -100,7 +100,7 @@ export class InputManager {
   }
 
   setTiltEnabled(enabled: boolean): void {
-    this.setSteeringMode(enabled ? 'tilt' : 'touch');
+    this.setSteeringMode(enabled ? 'tilt' : 'joystick');
   }
 
   calibrateTilt(): boolean {
