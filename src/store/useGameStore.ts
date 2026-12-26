@@ -129,7 +129,7 @@ interface GameStoreState {
 
 const DEFAULT_SETTINGS: SettingsState = {
   language: 'bn',
-  graphics: 'medium',
+  graphics: 'high',
   masterVolume: 1,
   resolution: 1,
   effects: true,
