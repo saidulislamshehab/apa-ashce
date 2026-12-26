@@ -763,6 +763,22 @@ export class GameEngine {
         1.48 + this.playerY * 0.5,
         this.playerZ - 42,
       );
+    } else if (touchDevice && aspect >= 1) {
+      const far = this.cameraView === 'far';
+      // Leave a little more clearance on wide phones with a short viewport.
+      const wide = THREE.MathUtils.smoothstep(aspect, 1.4, 2.3);
+      const distance = (far ? 15.2 : 8.3) * (0.74 + wide * 0.06);
+      const height = (far ? 8.4 : 4.5) * (0.79 + wide * 0.04);
+      const speedBlend = THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1);
+      const fov = 60 + wide * 2 + speedBlend * 8 + this.boostBlend * 4;
+      this.camera.fov = THREE.MathUtils.damp(this.camera.fov, fov, 7, dt);
+      this.camera.updateProjectionMatrix();
+      this.camera.position.set(
+        THREE.MathUtils.damp(this.camera.position.x, this.playerX * (far ? 0.78 : 0.91), 8, dt) + shakeX * 0.35,
+        height + shakeY * 0.45,
+        this.playerZ + distance + this.boostBlend * 0.65,
+      );
+      this.camera.lookAt(this.playerX * 0.8, 0.85, this.playerZ - (far ? 17 : 9));
     } else if (this.cameraView === 'far') {
       const baseFov = 62 + portraitFactor * 18;
       const targetFov = baseFov + THREE.MathUtils.clamp(this.playerSpeed / 48, 0, 1) * 12 + this.boostBlend * 7;
