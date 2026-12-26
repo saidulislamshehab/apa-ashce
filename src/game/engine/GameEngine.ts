@@ -224,7 +224,7 @@ export class GameEngine {
     this.playerMaxHp = vDef.stats.durability;
     this.playerHp = this.playerMaxHp;
     this.nitroMax = vDef.stats.nitroCapacity;
-    this.nitro = mission.limitedNitro ? this.nitroMax * 0.55 : this.nitroMax;
+    this.nitro = this.nitroMax;
     this.timeRemaining = mission.timeLimitSec + this.diffCfg.timeBonusSec;
     this.nextCheckpointZ = -Math.max(240, 1200 / Math.max(2, Math.min(6, mission.checkpoints)));
 
@@ -553,22 +553,17 @@ export class GameEngine {
     const mudPenalty = this.isOnMud && this.tractionSec <= 0 ? (vDef.stats.mass > 1.3 ? 0.52 : 0.72) : 1.0;
 
     // Nitro boost with hysteresis so holding nitro at empty NEVER flickers on/off
-    const canFuel = !mission.fuelEnabled || this.fuel > 0;
     if (this.nitro <= 0.1) this.nitroDepleted = true;
     else if (this.nitro >= this.nitroMax * 0.18 || !inp.nitro) this.nitroDepleted = this.nitro <= 0.1;
 
-    const isBoosting = inp.nitro && !this.nitroDepleted && this.nitro > 0.1 && canFuel;
+    const isBoosting = inp.nitro && !this.nitroDepleted && this.nitro > 0.1;
     if (isBoosting) {
       this.nitro = Math.max(0, this.nitro - dt * 32);
       if (this.nitro <= 0.1) this.nitroDepleted = true;
       if (Math.random() < 0.2) this.audio.playNitro();
-    } else if (!mission.limitedNitro) {
-      this.nitro = Math.min(
-        this.nitroMax,
-        this.nitro + dt * (inp.drift ? 16 : 6.5) * this.diffCfg.nitroRegenFactor,
-      );
-    } else if (inp.drift) {
-      this.nitro = Math.min(this.nitroMax, this.nitro + dt * 10 * this.diffCfg.nitroRegenFactor);
+    } else {
+      const baseRegen = mission.limitedNitro ? (inp.drift ? 12 : 4.5) : inp.drift ? 16 : 6.5;
+      this.nitro = Math.min(this.nitroMax, this.nitro + dt * baseRegen * this.diffCfg.nitroRegenFactor);
     }
     this.boostBlend = THREE.MathUtils.lerp(this.boostBlend, isBoosting ? 1 : 0, Math.min(1, dt * 6));
 
